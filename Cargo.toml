@@ -1,0 +1,13 @@
+[package]
+name = "ds-loader"
+version = "0.1.0"
+edition = "2021"
+description = "Man-in-the-middle bridge replacing the CricutDevice plugin in Cricut Design Space"
+
+[dependencies]
+aes = "0.8"
+cipher = "0.4"
+
+[[bin]]
+name = "ds-bridge"
+path = "src/main.rs"

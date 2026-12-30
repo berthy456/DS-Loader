@@ -25,6 +25,26 @@ fn log(line: &str) {
     let _ = std::io::stderr().flush();
 }
 
+fn wire_path() -> String {
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
+    format!("{}/.cricut-design-space/ds-bridge-wire.log", home)
+}
+
+fn wirelog(line: &str) {
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(wire_path()) {
+        let _ = writeln!(f, "{}", line);
+    }
+}
+
+fn hex(b: &[u8]) -> String {
+    let mut s = String::with_capacity(b.len() * 2);
+    for x in b {
+        s.push_str(&format!("{:02x}", x));
+    }
+    s
+}
+
 struct Identity {
     serial: String,
     mac: String,
@@ -58,6 +78,7 @@ impl Identity {
 
 fn send(stdout: &mut impl Write, pb: &[u8]) {
     let frame = response_frame(pb);
+    wirelog(&format!("TX {} {}", frame.len(), hex(&frame)));
     if stdout.write_all(&frame).is_err() {
         log("ds-bridge: stdout write failed");
     }
@@ -108,6 +129,9 @@ fn main() {
     let mut stdout = std::io::stdout();
     let mut buf: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 8192];
+    // fresh capture for this run
+    let _ = std::fs::File::create(wire_path());
+    wirelog(&format!("=== ds-bridge start pid={} serial={}", std::process::id(), id.serial));
 
     loop {
         let n = match stdin.read(&mut chunk) {
@@ -116,7 +140,12 @@ fn main() {
         };
         buf.extend_from_slice(&chunk[..n]);
         for payload in take_frames(&mut buf) {
-            let ma = parse_request(&payload);
+            wirelog(&format!("RX {} {}", payload.len(), hex(&payload)));
+            let plain = crypto::ecb_decrypt(&DS_KEY, &payload);
+            if let Some(p) = &plain {
+                wirelog(&format!("RX-PT {} {}", p.len(), hex(p)));
+            }
+            let ma = plain.as_ref().and_then(|p| parse_method_action(p));
             match ma {
                 Some(13) => {
                     // STOP_BRIDGE: the real bridge answers status 6 and exits.

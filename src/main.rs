@@ -65,26 +65,35 @@ fn send(stdout: &mut impl Write, pb: &[u8]) {
 }
 
 /// status + deviceList=[device]  ->  DEVICES_CONNECTED for the app.
-fn respond_devices(stdout: &mut impl Write, id: &Identity, status: i32) {
+fn respond_devices(stdout: &mut impl Write, id: &Identity, status: i32, ma: Option<i32>) {
     let mut pb = Vec::new();
     put_status(&mut pb, status);
     put_len(&mut pb, F_DEVICE_LIST, &id.device());
     put_str(&mut pb, F_PLUGIN_VERSION, "ds-bridge 0.1");
+    if let Some(ma) = ma {
+        put_method_action(&mut pb, ma);
+    }
     send(stdout, &pb);
 }
 
 /// status + device  ->  DEVICE_OPEN_SUCCESS for the app.
-fn respond_open_success(stdout: &mut impl Write, id: &Identity) {
+fn respond_open_success(stdout: &mut impl Write, id: &Identity, ma: Option<i32>) {
     let mut pb = Vec::new();
     put_status(&mut pb, RI_DEVICE_OPEN_SUCCESS);
     put_len(&mut pb, F_DEVICE, &id.device());
     put_str(&mut pb, F_PLUGIN_VERSION, "ds-bridge 0.1");
+    if let Some(ma) = ma {
+        put_method_action(&mut pb, ma);
+    }
     send(stdout, &pb);
 }
 
-fn respond_status_only(stdout: &mut impl Write, status: i32) {
+fn respond_status_only(stdout: &mut impl Write, status: i32, ma: Option<i32>) {
     let mut pb = Vec::new();
     put_status(&mut pb, status);
+    if let Some(ma) = ma {
+        put_method_action(&mut pb, ma);
+    }
     send(stdout, &pb);
 }
 
@@ -112,33 +121,61 @@ fn main() {
                 Some(13) => {
                     // STOP_BRIDGE: the real bridge answers status 6 and exits.
                     log("ma13 STOP -> status 6");
-                    respond_status_only(&mut stdout, RI_CLOSE_INTERACTION_SUCCESS);
+                    respond_status_only(&mut stdout, RI_CLOSE_INTERACTION_SUCCESS, Some(13));
                 }
-                Some(37) | Some(39) => {
-                    // DEVICES_ENUMERATE(_START): report the Maker as the one device.
+                Some(15) | Some(37) | Some(39) => {
+                    // ENUMERATE / DEVICES_ENUMERATE(_START): report the Maker.
+                    // ma15 must answer with the list too: a NO_DEVICES reply here
+                    // closes the enumeration empty and the later lists are dropped.
                     log(&format!("ma{} ENUMERATE -> devices [{}]", ma.unwrap(), id.serial));
-                    respond_devices(&mut stdout, &id, RI_SINGLE_DEVICE_CONNECTED);
+                    respond_devices(&mut stdout, &id, RI_SINGLE_DEVICE_CONNECTED, ma);
+                }
+                Some(12) => {
+                    // STARTUP_BRIDGE: riStartSuccess.
+                    log("ma12 STARTUP -> riStartSuccess");
+                    respond_status_only(&mut stdout, RI_START_SUCCESS, Some(12));
                 }
                 Some(40) => {
                     // DEVICES_OPEN_DEVICE: opening -> open success.
                     log(&format!("ma40 OPEN -> {} success", id.serial));
-                    respond_status_only(&mut stdout, RI_OPENING_DEVICE);
-                    respond_open_success(&mut stdout, &id);
+                    respond_status_only(&mut stdout, RI_OPENING_DEVICE, Some(40));
+                    respond_open_success(&mut stdout, &id, Some(40));
                 }
                 Some(38) | Some(41) => {
                     // ENUMERATE_STOP / CLOSE_DEVICE: acknowledge.
                     log(&format!("ma{} stop/close -> status 6", ma.unwrap()));
-                    respond_status_only(&mut stdout, RI_CLOSE_INTERACTION_SUCCESS);
+                    respond_status_only(&mut stdout, RI_CLOSE_INTERACTION_SUCCESS, ma);
                 }
                 Some(other) => {
                     log(&format!("ma{} unhandled -> no device", other));
-                    respond_status_only(&mut stdout, RI_NO_DEVICE_CONNECTED);
+                    respond_status_only(&mut stdout, RI_NO_DEVICE_CONNECTED, Some(other));
                 }
                 None => {
-                    log(&format!(
-                        "frame without methodAction ({} bytes) ignored",
-                        payload.len()
-                    ));
+                    // Frames without a parseable methodAction: the OPEN_DEVICE
+                    // request carries device+authData and can lack field 60.
+                    let plain = match crypto::ecb_decrypt(&DS_KEY, &payload) {
+                        Some(p) => p,
+                        None => {
+                            log(&format!(
+                                "frame undecryptable ({} bytes) ignored",
+                                payload.len()
+                            ));
+                            continue;
+                        }
+                    };
+                    if has_device_field(&plain) {
+                        log(&format!(
+                            "ma40-equivalent OPEN (device field, {} bytes) -> success",
+                            payload.len()
+                        ));
+                        respond_status_only(&mut stdout, RI_OPENING_DEVICE, Some(40));
+                        respond_open_success(&mut stdout, &id, Some(40));
+                    } else {
+                        log(&format!(
+                            "frame without methodAction ({} bytes) ignored",
+                            payload.len()
+                        ));
+                    }
                 }
             }
         }

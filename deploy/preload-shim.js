@@ -48,7 +48,7 @@ try {
   function rewriteStatus(u, status, method) {
     if (status !== 403) return null;
     if (!/^\/machine\/v2\/Machines\/register\//.test(u.pathname)) return null;
-    return 204;
+    return 200;
   }
 
   /* ---------- fetch ---------- */
@@ -63,7 +63,10 @@ try {
         const st = rewriteStatus(u, res.status, (init && init.method) || 'GET');
         if (st !== null) {
           send('FIX status ' + res.status + ' -> ' + st + ' ' + u.pathname);
-          return new Response('', { status: st });
+          return new Response('{}', {
+            status: st,
+            headers: { 'Content-Type': 'application/json' },
+          });
         }
         return res.clone().text().then(function (body) {
           describe(u, res.status, body);

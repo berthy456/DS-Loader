@@ -14,6 +14,8 @@
 //!   MAKER_TYPE    deviceTypeEnum        (default 11 = Maker)
 
 use std::io::{Read, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 mod crypto;
 mod dsproto;
@@ -86,7 +88,7 @@ fn send(stdout: &mut impl Write, pb: &[u8]) {
 }
 
 /// status + deviceList=[device]  ->  DEVICES_CONNECTED for the app.
-fn respond_devices(stdout: &mut impl Write, id: &Identity, status: i32, ma: Option<i32>) {
+fn respond_devices(stdout: &mut impl Write, id: &Identity, status: i32, ma: Option<i32>, h: Option<i64>) {
     let mut pb = Vec::new();
     put_status(&mut pb, status);
     put_len(&mut pb, F_DEVICE_LIST, &id.device());
@@ -94,11 +96,14 @@ fn respond_devices(stdout: &mut impl Write, id: &Identity, status: i32, ma: Opti
     if let Some(ma) = ma {
         put_method_action(&mut pb, ma);
     }
+    if let Some(h) = h {
+        put_handle(&mut pb, h);
+    }
     send(stdout, &pb);
 }
 
 /// status + device  ->  DEVICE_OPEN_SUCCESS for the app.
-fn respond_open_success(stdout: &mut impl Write, id: &Identity, ma: Option<i32>) {
+fn respond_open_success(stdout: &mut impl Write, id: &Identity, ma: Option<i32>, h: Option<i64>) {
     let mut pb = Vec::new();
     put_status(&mut pb, RI_DEVICE_OPEN_SUCCESS);
     put_len(&mut pb, F_DEVICE, &id.device());
@@ -106,16 +111,115 @@ fn respond_open_success(stdout: &mut impl Write, id: &Identity, ma: Option<i32>)
     if let Some(ma) = ma {
         put_method_action(&mut pb, ma);
     }
+    if let Some(h) = h {
+        put_handle(&mut pb, h);
+    }
     send(stdout, &pb);
 }
 
-fn respond_status_only(stdout: &mut impl Write, status: i32, ma: Option<i32>) {
+fn respond_status_only(stdout: &mut impl Write, status: i32, ma: Option<i32>, h: Option<i64>) {
     let mut pb = Vec::new();
     put_status(&mut pb, status);
     if let Some(ma) = ma {
         put_method_action(&mut pb, ma);
     }
+    if let Some(h) = h {
+        put_handle(&mut pb, h);
+    }
     send(stdout, &pb);
+}
+
+/// Machine-side mat events the real bridge pushes after open: the set step
+/// spins on "Chargement des outils et du matériau" until matLoaded.
+fn push_mat_events(stdout: &mut impl Write, h: Option<i64>) {
+    respond_status_only(stdout, RI_WAIT_ON_MAT_LOAD, None, h);
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    respond_status_only(stdout, RI_MAT_LOADED, None, h);
+}
+
+/// Drive the simulated machine through the mat-cut interaction:
+/// 133 (material) -> 135 (tool array) -> 110/111 (mat) -> 115 (wait GO)
+/// -> 117 + 701/704/705 + 710 progress + 727 (cut).
+/// The app's answers (134/136, path data) arrive on stdin and set flags;
+/// bounded waits keep the flow moving even when nobody answers.
+fn spawn_interaction_flow(
+    out: Arc<Mutex<std::io::Stdout>>,
+    h: Option<i64>,
+    mat_selected: Arc<AtomicBool>,
+    tool_info: Arc<AtomicBool>,
+    cut_started: Arc<AtomicBool>,
+) {
+    std::thread::spawn(move || {
+        let sleep = |ms: u64| std::thread::sleep(std::time::Duration::from_millis(ms));
+        let push = |st: i32| {
+            let mut o = out.lock().unwrap();
+            respond_status_only(&mut *o, st, None, h);
+        };
+        push(RI_WAITING_ON_MATERIAL); // 133
+        for _ in 0..15 {
+            if mat_selected.load(Ordering::SeqCst) {
+                break;
+            }
+            sleep(1000);
+        }
+        push(RI_SEND_TOOL_ARRAY); // 135
+        for _ in 0..8 {
+            if tool_info.load(Ordering::SeqCst) {
+                break;
+            }
+            sleep(1000);
+        }
+        push(RI_WAIT_ON_MAT_LOAD); // 110
+        sleep(800);
+        push(RI_MAT_LOADED); // 111
+        sleep(500);
+        push(RI_WAIT_ON_GO); // 115 -> WAITING_ON_GO UI (flashing GO button)
+        for _ in 0..12 {
+            if cut_started.load(Ordering::SeqCst) {
+                return;
+            }
+            sleep(1000);
+        }
+        run_cut_sequence(&out, h, &cut_started);
+    });
+}
+
+/// Simulated cut: GO -> path data request -> processing -> progress -> done.
+fn run_cut_sequence(out: &Arc<Mutex<std::io::Stdout>>, h: Option<i64>, started: &AtomicBool) {
+    if started.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    log("sim: cut sequence start");
+    let sleep = |ms: u64| std::thread::sleep(std::time::Duration::from_millis(ms));
+    let push = |st: i32| {
+        let mut o = out.lock().unwrap();
+        respond_status_only(&mut *o, st, None, h);
+    };
+    push(RI_GO_PRESSED); // 117 -> GO_PRESSED
+    sleep(800);
+    push(RI_MATCUT_NEED_PATH_DATA); // 701 -> app uploads path data (captured)
+    sleep(4000);
+    push(RI_MATCUT_PROCESSING_PATH_DATA); // 704
+    sleep(400);
+    push(RI_MATCUT_PROCESSING_PATH_DATA_COMPLETE); // 705
+    for (i, (pct, pass)) in [(10.0f64, 1i32), (55.0, 1), (90.0, 1)]
+        .into_iter()
+        .enumerate()
+    {
+        sleep(1500);
+        let elapsed = 5.0 + 15.0 * i as f64;
+        let mut pb = Vec::new();
+        put_status(&mut pb, RI_MATCUT_SET_PROGRESS);
+        put_progress(&mut pb, pct, pass, 1, 1, 60.0 - elapsed, elapsed);
+        if let Some(h) = h {
+            put_handle(&mut pb, h);
+        }
+        let mut o = out.lock().unwrap();
+        send(&mut *o, &pb);
+    }
+    sleep(1000);
+    push(RI_MATCUT_COMPLETE_SUCCESS); // 727 -> CUT_COMPLETE_SUCCESS
+    log("sim: cut sequence done (727)");
 }
 
 fn main() {
@@ -126,12 +230,18 @@ fn main() {
     ));
 
     let mut stdin = std::io::stdin();
-    let mut stdout = std::io::stdout();
+    let out = Arc::new(Mutex::new(std::io::stdout()));
     let mut buf: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 8192];
     // fresh capture for this run
     let _ = std::fs::File::create(wire_path());
     wirelog(&format!("=== ds-bridge start pid={} serial={}", std::process::id(), id.serial));
+
+    let mat_selected = Arc::new(AtomicBool::new(false));
+    let tool_info = Arc::new(AtomicBool::new(false));
+    let cut_started = Arc::new(AtomicBool::new(false));
+    let mut last_handle: Option<i64> = None;
+    let mut flow_spawned = false;
 
     loop {
         let n = match stdin.read(&mut chunk) {
@@ -146,38 +256,90 @@ fn main() {
                 wirelog(&format!("RX-PT {} {}", p.len(), hex(p)));
             }
             let ma = plain.as_ref().and_then(|p| parse_method_action(p));
+            let handle = plain.as_ref().and_then(|p| parse_handle(p));
+            if handle.is_some() {
+                last_handle = handle;
+            }
+
+            // App -> bridge interaction messages carry a status field (6).
+            if let Some(st) = plain.as_ref().and_then(|p| find_varint_field(p, 6)) {
+                let st = st as i32;
+                log(&format!(
+                    "app interaction status {} (ma={:?}, {} bytes)",
+                    st, ma, payload.len()
+                ));
+                if st == RI_MATERIAL_SELECTED {
+                    mat_selected.store(true, Ordering::SeqCst);
+                }
+                if st == RI_TOOL_INFO_RECEIVED {
+                    tool_info.store(true, Ordering::SeqCst);
+                }
+                let mut pb = Vec::new();
+                put_tag(&mut pb, F_SUCCESS);
+                pb.push(1);
+                if let Some(m) = ma {
+                    put_method_action(&mut pb, m);
+                }
+                if let Some(h) = handle {
+                    put_handle(&mut pb, h);
+                }
+                let mut o = out.lock().unwrap();
+                send(&mut *o, &pb);
+                drop(o);
+                if matches!(
+                    st,
+                    RI_MATCUT_SIMULATE_LOAD
+                        | RI_MATCUT_SIMULATE_CRICUT
+                        | RI_MATCUT_SIMULATE_PAUSE
+                ) {
+                    run_cut_sequence(&out, last_handle, &cut_started);
+                }
+                continue;
+            }
+
+            let mut o = out.lock().unwrap();
             match ma {
                 Some(13) => {
                     // STOP_BRIDGE: the real bridge answers status 6 and exits.
                     log("ma13 STOP -> status 6");
-                    respond_status_only(&mut stdout, RI_CLOSE_INTERACTION_SUCCESS, Some(13));
+                    respond_status_only(&mut *o, RI_CLOSE_INTERACTION_SUCCESS, Some(13), handle);
                 }
                 Some(15) | Some(37) | Some(39) => {
                     // ENUMERATE / DEVICES_ENUMERATE(_START): report the Maker.
                     // ma15 must answer with the list too: a NO_DEVICES reply here
                     // closes the enumeration empty and the later lists are dropped.
                     log(&format!("ma{} ENUMERATE -> devices [{}]", ma.unwrap(), id.serial));
-                    respond_devices(&mut stdout, &id, RI_SINGLE_DEVICE_CONNECTED, ma);
+                    respond_devices(&mut *o, &id, RI_SINGLE_DEVICE_CONNECTED, ma, handle);
                 }
                 Some(12) => {
                     // STARTUP_BRIDGE: riStartSuccess.
                     log("ma12 STARTUP -> riStartSuccess");
-                    respond_status_only(&mut stdout, RI_START_SUCCESS, Some(12));
+                    respond_status_only(&mut *o, RI_START_SUCCESS, Some(12), handle);
                 }
                 Some(40) => {
-                    // DEVICES_OPEN_DEVICE: opening -> open success.
+                    // DEVICES_OPEN_DEVICE: opening -> open success -> interaction flow.
                     log(&format!("ma40 OPEN -> {} success", id.serial));
-                    respond_status_only(&mut stdout, RI_OPENING_DEVICE, Some(40));
-                    respond_open_success(&mut stdout, &id, Some(40));
+                    respond_status_only(&mut *o, RI_OPENING_DEVICE, Some(40), handle);
+                    respond_open_success(&mut *o, &id, Some(40), handle);
+                    if !flow_spawned {
+                        flow_spawned = true;
+                        spawn_interaction_flow(
+                            out.clone(),
+                            handle,
+                            mat_selected.clone(),
+                            tool_info.clone(),
+                            cut_started.clone(),
+                        );
+                    }
                 }
                 Some(38) | Some(41) => {
                     // ENUMERATE_STOP / CLOSE_DEVICE: acknowledge.
                     log(&format!("ma{} stop/close -> status 6", ma.unwrap()));
-                    respond_status_only(&mut stdout, RI_CLOSE_INTERACTION_SUCCESS, ma);
+                    respond_status_only(&mut *o, RI_CLOSE_INTERACTION_SUCCESS, ma, handle);
                 }
                 Some(other) => {
                     log(&format!("ma{} unhandled -> no device", other));
-                    respond_status_only(&mut stdout, RI_NO_DEVICE_CONNECTED, Some(other));
+                    respond_status_only(&mut *o, RI_NO_DEVICE_CONNECTED, Some(other), handle);
                 }
                 None => {
                     // Frames without a parseable methodAction: the OPEN_DEVICE
@@ -185,10 +347,7 @@ fn main() {
                     let plain = match crypto::ecb_decrypt(&DS_KEY, &payload) {
                         Some(p) => p,
                         None => {
-                            log(&format!(
-                                "frame undecryptable ({} bytes) ignored",
-                                payload.len()
-                            ));
+                            log(&format!("frame undecryptable ({} bytes) ignored", payload.len()));
                             continue;
                         }
                     };
@@ -197,8 +356,18 @@ fn main() {
                             "ma40-equivalent OPEN (device field, {} bytes) -> success",
                             payload.len()
                         ));
-                        respond_status_only(&mut stdout, RI_OPENING_DEVICE, Some(40));
-                        respond_open_success(&mut stdout, &id, Some(40));
+                        respond_status_only(&mut *o, RI_OPENING_DEVICE, Some(40), handle);
+                        respond_open_success(&mut *o, &id, Some(40), handle);
+                        if !flow_spawned {
+                            flow_spawned = true;
+                            spawn_interaction_flow(
+                                out.clone(),
+                                handle,
+                                mat_selected.clone(),
+                                tool_info.clone(),
+                                cut_started.clone(),
+                            );
+                        }
                     } else {
                         log(&format!(
                             "frame without methodAction ({} bytes) ignored",

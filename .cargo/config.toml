@@ -1,0 +1,4 @@
+# Static CRT for the Windows MSVC build so the released ds-bridge.exe does
+# not depend on vcruntime140.dll being present on the target machine.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

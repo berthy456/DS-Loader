@@ -21,4 +21,5 @@ Deployed as `.../Cricut Design Space.app/Contents/Resources/plugins/device-commo
 frames, prints STDOUT frames) — no Design Space needed.
 
 Protocol notes and the full methodAction/error enum are in
-`~/cricut-maker-driver/docs/bridge-protocol.md`.
+`docs/bridge-protocol.md` of the cricut-maker-driver repo
+(https://github.com/berthy456/cricut-maker-driver).

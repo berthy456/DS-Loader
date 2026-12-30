@@ -21,7 +21,8 @@ protocol (namespace `T.NativeModel.Bridge.PB*` / `T.NativeModel.PB*`), plus the
      `NativeModel.Bridge.proto`, `NativeModel.Machines.proto` … file names as
      strings) but **no readable `.proto` source text** — the descriptors are
      serialized, not textual.
-   - One exception: the FreeKnife/slicebug repo (found under
+   - One exception: the FreeKnife/slicebug repo (https://github.com/OddPig/FreeKnife,
+     found under
      `agents-backup/.../cricut_deploy/ref/FreeKnife/slicebug/protobufs/`)
      carries three community-reverse-engineered `.proto` files
      (`Bridge.proto`, `NativeModel.proto`, `CriGeo.proto`). They are **partial**
@@ -45,8 +46,9 @@ protocol (namespace `T.NativeModel.Bridge.PB*` / `T.NativeModel.PB*`), plus the
    loops; map fields from the nested key/value decode loop
    (`bluetoothNameToMachineType` is `map<string, PBMachineType>`).
 
-   The extraction was validated field-by-field against
-   `~/cricut-maker-driver/docs/bridge-protocol.md` (the PBCommonBridge table):
+   The extraction was validated field-by-field against the PBCommonBridge table
+   in `docs/bridge-protocol.md` of the cricut-maker-driver repo
+   (https://github.com/berthy456/cricut-maker-driver):
    all 102 documented field numbers/names match; the reconstruction adds 14
    fields the doc table omits (device 9/10, deviceList, logs 36, firmwareFile
    71, firmwareUpdateConfig 78, devicePathPayload 92, name 58, etc. — see
@@ -143,6 +145,7 @@ Evidence in the app code:
   `bool()`, `Message.decode()`); wiretype cross-check from `if(f!==N)break`.
 - Enums: pbjs enum tables (`e[t[0]=`NAME`]=V`) and TS enum tables
   (`s[s.NAME=V]=`NAME``) in the same chunks.
-- Validation: `~/cricut-maker-driver/docs/bridge-protocol.md` PBCommonBridge
-  table (102/102 field numbers+names match) and the FreeKnife slicebug protos
+- Validation: the PBCommonBridge table in `docs/bridge-protocol.md` of the
+  cricut-maker-driver repo (https://github.com/berthy456/cricut-maker-driver),
+  102/102 field numbers+names match, and the FreeKnife slicebug protos
   (subset cross-check).

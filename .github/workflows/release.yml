@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  build-macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,49 +36,94 @@ jobs:
           node tools/bridge-probe.js ./ds-bridge | tee probe.log
           grep -q "STDOUT" probe.log
 
-      - name: Create GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cat > release-notes.md <<'EOF'
-          ## ds-bridge — Design Space bridge plugin (macOS, universal)
-
-          Drop-in replacement for the opaque `CricutDevice` plugin: answers the
-          Design Space bridge protocol and simulates a connected machine, so a
-          banned/unavailable machine can still connect, open and cut.
-
-          ### Install
-          1. Quit Cricut Design Space.
-          2. Back up the original plugin (first time only):
-             ```
-             P="/Applications/Cricut Design Space.app/Contents/Resources/plugins/device-common"
-             cp "$P/CricutDevice" "$P/CricutDevice.orig"
-             ```
-          3. Install:
-             ```
-             cp ds-bridge "$P/CricutDevice"
-             codesign -s - --force "$P/CricutDevice"
-             ```
-          4. Launch DS. The wire log is `~/.cricut-design-space/ds-bridge-wire.log`.
-
-          ### Present a different machine
-          Env vars on the plugin process: `MAKER_SERIAL`, `MAKER_MAC`, `MAKER_NAME`,
-          `MAKER_TYPE` (deviceTypeEnum; 11 = Maker).
-
-          ### Verify
-          `shasum -a 256 -c ds-bridge.sha256` — the smoke test in CI drives the
-          binary with `tools/bridge-probe.js` (enumerate/open/stop).
-          EOF
-          gh release create "$GITHUB_REF_NAME" ds-bridge ds-bridge.sha256 \
-            --title "ds-bridge $GITHUB_REF_NAME" --notes-file release-notes.md
-
-      - name: Upload artifact (non-tag runs)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: ds-bridge-macos
           path: |
             ds-bridge
             ds-bridge.sha256
           if-no-files-found: error
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Checksum
+        run: |
+          $h = (Get-FileHash -Algorithm SHA256 target\release\ds-bridge.exe).Hash.ToLower()
+          $h | Out-File -Encoding ascii ds-bridge.exe.sha256
+
+      - name: Smoke test (bridge answers the probe)
+        shell: pwsh
+        run: |
+          $out = node tools/bridge-probe.js target/release/ds-bridge.exe | Out-String
+          $out
+          if ($out -notmatch 'STDOUT') { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ds-bridge-windows
+          path: |
+            target/release/ds-bridge.exe
+            ds-bridge.exe.sha256
+          if-no-files-found: error
+
+  release:
+    needs: [build-macos, build-windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## ds-bridge — Design Space bridge plugin
+
+          Drop-in replacement for the opaque `CricutDevice` plugin: answers the
+          Design Space bridge protocol and simulates a connected machine, so a
+          banned/unavailable machine can still connect, open and cut.
+
+          ### macOS install
+          1. Quit Cricut Design Space.
+          2. Back up the original plugin (first time only):
+             ```
+             P="/Applications/Cricut Design Space.app/Contents/Resources/plugins/device-common"
+             cp "$P/CricutDevice" "$P/CricutDevice.orig"
+             ```
+          3. Install and re-sign:
+             ```
+             cp ds-bridge "$P/CricutDevice"
+             codesign -s - --force "$P/CricutDevice"
+             ```
+
+          ### Windows install
+          1. Quit Cricut Design Space.
+          2. In the Design Space installation, find
+             `resources\plugins\device-common\CricutDevice.exe`
+             (back it up as `CricutDevice.exe.orig` first time only) and replace
+             it with `ds-bridge.exe`.
+
+          ### Present a different machine
+          Env vars on the plugin process: `MAKER_SERIAL`, `MAKER_MAC`, `MAKER_NAME`,
+          `MAKER_TYPE` (deviceTypeEnum; 11 = Maker).
+
+          ### Verify
+          `sha256sum -c` against the `.sha256` files. CI smoke-tests both binaries
+          with `tools/bridge-probe.js` (enumerate/open/stop). Wire log:
+          `~/.cricut-design-space/ds-bridge-wire.log` (Windows: `%USERPROFILE%`).
+          EOF
+          gh release create "$GITHUB_REF_NAME" \
+            dist/ds-bridge-macos/ds-bridge \
+            dist/ds-bridge-macos/ds-bridge.sha256 \
+            dist/ds-bridge-windows/ds-bridge.exe \
+            dist/ds-bridge-windows/ds-bridge.exe.sha256 \
+            --title "ds-bridge $GITHUB_REF_NAME" --notes-file release-notes.md

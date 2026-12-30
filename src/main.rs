@@ -28,7 +28,10 @@ fn log(line: &str) {
 }
 
 fn wire_path() -> String {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
+    // HOME on macOS/Linux, USERPROFILE on Windows; temp as last resort.
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_else(|_| std::env::temp_dir().to_string_lossy().into_owned());
     format!("{}/.cricut-design-space/ds-bridge-wire.log", home)
 }
 

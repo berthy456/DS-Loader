@@ -1,0 +1,296 @@
+// Device identity, enumeration and machine-state messages.
+//
+// PBCricutDeviceSerialized is the serialized device record exchanged during
+// enumeration and OPEN_DEVICE; it is shared by ALL machine families. Family
+// identity lives in it: deviceTypeEnum (PBMachineType: V1/EXPRESSION/MINI =
+// old BT families, ATHENA/CUPID/MORPHEUS/PSYCHE/... = new families),
+// connectionType (PBConnectionType: BLUETOOTH_CT for the old families,
+// BLE_CT/IP_TCP_CT for the new), machineClass, allowsVirtualButtons,
+// supportsMatlessCutting, hasDial. The newer Wi-Fi/BLE families populate
+// pid/vid/pidHex/vidHex/macAddress/bluetoothName/bluetoothVersion/libUsb*
+// fields; the classic BT families populate serial/macAddress/bluetoothName.
+//
+// Reconstructed from the generated protobuf JS of Design Space's app.asar.
+syntax = "proto3";
+
+package NativeModel.Bridge;
+
+import "enums.proto";
+import "tools.proto";
+import "progress.proto";
+import "firmware.proto";
+import "geometry.proto";
+
+// message PBCricutDeviceSerialized
+message PBCricutDeviceSerialized {
+  bool bootloader = 3;
+  string deviceType = 5;
+  int32 port = 8;
+  PBFirmwareBridge firmware = 9;
+  string serial = 10;
+  PBMachineInterface interfaceField = 14;
+  PBMachineInformationBridge machine = 15;
+  PBCartridgeInformation cartridge = 16;
+  PBConnectionType connectionType = 21;
+  PBMachineStatus machineStatus = 24;
+  PBMachineType deviceTypeEnum = 25;
+  PBMachineType deviceTypeBt = 26;
+  string key = 27;
+  int32 rssi = 28;
+  repeated PBToolLocation availableTools = 29;
+  int32 availableHeadTypes = 30;
+  NativeModel.PBMachineFirmwareValuesApi firmwareValuesV2 = 31;
+  NativeModel.PBAnalyticMachineSummary analyticMachineSummary = 32;
+  PBSpeedSettingsZTS speedSettingsZts = 33;
+  PBToolSettingsZTS toolSettingsZts = 34;
+  bool allowsVirtualButtons = 35;
+  bool isSimplePause = 37;
+  bool supportsMatlessCutting = 39;
+  bool hasDial = 41;
+  bool supportsFastMode = 43;
+  bool supportsResumeFromBeginning = 44;
+  bool knifeBladeHasBeenCalibrated = 45;
+  repeated PBPressureTableRow storedPressures = 46;
+  string macAddress = 47;
+  string bluetoothVersion = 48;
+  int32 pid = 49;
+  string pidHex = 50;
+  int32 vid = 51;
+  string vidHex = 52;
+  int32 machineClass = 53;
+  PBMachineMode machineMode = 54;
+  double firmwareVersionSimple = 55;
+  string libUsbSerial = 56;
+  string libUsbPortStr = 57;
+  int32 libUsbPort = 58;
+  int32 libUsbAddress = 59;
+  int32 libUsbBusNumber = 60;
+  NativeModel.PBPoint lastKnownPosition = 61;
+  int64 totalCommandsSentV2 = 64;
+  int64 totalCutCommandsSentV2 = 66;
+  PBHeatingPressInfo heatPressInfo = 67;
+  PBHardwareRefreshType refreshType = 68;
+  float gearRatioA = 69;
+  float gearRatioB = 70;
+  bool rollingBladeHasBeenCalibrated = 71;
+  bool fiducialSensorShouldBeRecalibrated = 72;
+  float xBladeOffsetRamValue = 73;
+  float yBladeOffsetRamValue = 74;
+  float xBladeOffsetPersistentValue = 75;
+  float yBladeOffsetPersistentValue = 76;
+  PBDevicePresenceState presence = 77;
+  bool bluetoothPaired = 78;
+  string bluetoothName = 79;
+}
+
+// message PBMachineInformationBridge
+message PBMachineInformationBridge {
+  int32 paused = 1;
+  int32 cutInProgress = 2;
+  int32 motorFifoEmpty = 3;
+  int32 status_1 = 4;
+  int32 status_2 = 5;
+  int32 error = 6;
+  int32 timpError = 7;
+  int32 initialized = 8;
+  int32 drawFifoFull = 9;
+  int32 drawFifoEmpty = 10;
+  int32 motorFifoFull = 11;
+  bool matLoaded = 12;
+  int32 matInMotion = 13;
+  int32 homingCariage = 14;
+  int32 bladeDown = 15;
+  int32 cutPressed = 16;
+  uint32 matLength = 17;
+  int32 bridgeErrorEnum = 18;
+  int32 bridgeErrorSeverity = 19;
+  int32 inCutSession = 20;
+}
+
+// message PBHeatingPressInfo
+message PBHeatingPressInfo {
+  string modelInformation = 1;
+  string voltageVersion = 2;
+  string isRegisteredStr = 3;
+  bool isRegistered = 4;
+  string currentTemp = 5;
+  string bottomTemp = 6;
+  string errorCode = 7;
+  string timeCountDown = 8;
+}
+
+// message PBCartridgeInformation
+message PBCartridgeInformation {
+  int32 linkId = 1;
+  bool entitleable = 2;
+  bool inserted = 3;
+  string name = 4;
+  int32 imageSetsCount = 6;
+  int32 keplerImageSetsCount = 7;
+  int32 ccrImageSetsCount = 8;
+  int32 entitlementXID = 9;
+  int32 previewImageId = 10;
+  string description = 11;
+  int32 imageSetGroupID = 12;
+  string imageSetGroupName = 13;
+  string previewURL = 14;
+}
+
+// message PBCartridgeData
+message PBCartridgeData {
+  string EncData = 1;
+  int32 Size = 2;
+}
+
+// message PBDevicePath
+message PBDevicePath {
+  string path = 1;
+  int32 algorithm = 2;
+  double bladeOffset = 3;
+  string outPath = 4;
+  PBDrawVectors drawVectors = 5;
+}
+
+// message PBMachineMode
+message PBMachineMode {
+  string id = 1;
+  string name = 2;
+  repeated int32 machineTypes = 3;
+  repeated int32 artTypes = 4;
+  bool supportsSnapMat = 5;
+  bool supportsMatlessCutting = 6;
+  bool canAutoloadMaterial = 7;
+  repeated NativeModel.PBMatSize matSizes = 9;
+  bool supportsPtcCalibration = 12;
+  bool supportsParallelOffsetCalibration = 13;
+  bool supportsCartridges = 14;
+}
+
+// message PBMaterialSettingsMessage
+message PBMaterialSettingsMessage {
+  string text = 1;
+  string title = 2;
+  string url = 3;
+}
+
+// message PBMaterialTags
+message PBMaterialTags {
+  repeated PBMaterialTag all = 1;
+}
+
+// message PBMaterialTag
+message PBMaterialTag {
+  string id = 1;
+  bool isHomePage = 2;
+  bool isActive = 3;
+  string colorHex = 4;
+  string name = 5;
+  string createdOn = 7;
+}
+
+// message PBMachineDefaultState
+message PBMachineDefaultState {
+  string id = 1;
+  int32 machineType = 2;
+  int32 availableHeads = 3;
+  repeated PBToolTypeState availableTools = 4;
+  repeated int32 availableArtTypes = 5;
+}
+
+// message PBMachineDefaultStates
+message PBMachineDefaultStates {
+  string id = 1;
+  repeated PBMachineDefaultState availableMachines = 2;
+}
+
+// message PBConnectionDiagnosticInfo
+message PBConnectionDiagnosticInfo {
+  int32 bluetoothState = 1;
+  int32 bluetoothAuthorization = 2;
+}
+
+// message PBConnectionSelfHealInfo
+message PBConnectionSelfHealInfo {
+  int32 attemptCount = 1;
+}
+
+// message PBMatLoadDeviceState
+message PBMatLoadDeviceState {
+  repeated PBState states = 1;
+  bool loadAttempted = 2;
+}
+
+// message PBDevicesHelloRequest
+message PBDevicesHelloRequest {
+  int32 type = 1;
+  int32 id = 2;
+}
+
+// message PBDevicesResponseRequest
+message PBDevicesResponseRequest {
+  int32 type = 1;
+  string response = 3;
+  string hello = 4;
+}
+
+// message PBProductionLineParallelOffset
+message PBProductionLineParallelOffset {
+  float startXInch = 1;
+  float startYInch = 2;
+  float spacingInch = 3;
+  float beginValueInch = 4;
+  float endValueInch = 5;
+  uint32 numberOfSteps = 6;
+  float valueInFlash = 7;
+  float bestValue = 8;
+  float newValue = 9;
+  uint32 cutsPerRow = 10;
+}
+
+// message PBDriveRollerCleaningConfig
+message PBDriveRollerCleaningConfig {
+  int32 rollDurationSec = 1;
+  int32 fwKeepAliveFrequencySec = 2;
+  float rollVelocityIps = 3;
+}
+
+// message PBPtcTestsInputData
+message PBPtcTestsInputData {
+  float penSize = 1;
+  float lineSize = 2;
+  repeated int32 successes = 3;
+  repeated NativeModel.PBPoint lines = 4;
+  repeated NativeModel.PBPoint fidPosition = 5;
+  int32 scanCount = 6;
+}
+
+// message PBBTAutoPairingConfig
+message PBBTAutoPairingConfig {
+  int32 limitMode = 1;
+  int32 limitThreshold = 2;
+  bool ignoreAlreadyPaired = 3;
+  int32 discoveryScans = 4;
+  bool pairUnnamedDevices = 5;
+  bool postPairDelay = 6;
+}
+
+// message PBPathSortingConfig
+message PBPathSortingConfig {
+  NearestNeigborConfig nearestNeighbor = 1;
+  RecursiveMSTTSPConfig recursiveMstTsp = 2;
+}
+
+// message NearestNeigborConfig
+message NearestNeigborConfig {
+  double searchRegionStepInches = 1;
+  double yDistanceWeight = 2;
+}
+
+// message RecursiveMSTTSPConfig
+message RecursiveMSTTSPConfig {
+  int32 subdivisionGlyphThreshold = 1;
+  float minimumRegionLengthInches = 2;
+  bool groupByImageId = 3;
+  float optimizationBudgetSeconds = 4;
+}
+

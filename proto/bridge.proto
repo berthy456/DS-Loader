@@ -1,0 +1,395 @@
+// Core bridge envelope and wire-facing machine-control messages.
+//
+// PBCommonBridge carries every app<->bridge request and response: one message
+// with ~140 fields that the vendor reuses for all methods (methodAction
+// selects the operation, field 60). PBAck / PBSetMachineState / PBDrawVectors /
+// PBMachineInterface / PBGetFullStatus / PBCommandLog are the messages the
+// bridge plugin uses to drive and monitor the cutting machine.
+//
+// Used by ALL machine families: Maker / Maker-11 / Maker-3 (Bluetooth classic,
+// the reference implementation for this driver), the older Joy / Explore /
+// Vinyl BT families, and the newer Athena(Bifrost) / Cupid / Mars / Morpheus /
+// Psyche / Newt / Gemini / Scout-era machines (BLE or IP-TCP). Family
+// differences are carried inside PBCricutDeviceSerialized (deviceTypeEnum,
+// connectionType, machineClass, allowsVirtualButtons, ...), not as separate
+// message sets.
+//
+// Field numbers, names and types were reconstructed from the generated
+// protobuf JS (T.NativeModel.Bridge.PB*) inside Design Space's app.asar:
+// each message's encode/decode functions give the exact wire tag
+// (`writer.uint32(N)` writes the full tag: field = N >> 3, wiretype = N & 7;
+// int32/uint32/bool/enum -> varint, double -> fixed64,
+// string/bytes/message -> length-delimited).
+syntax = "proto3";
+
+package NativeModel.Bridge;
+
+import "enums.proto";
+import "device.proto";
+import "tools.proto";
+import "progress.proto";
+import "path.proto";
+import "firmware.proto";
+import "geometry.proto";
+
+// message PBCommonBridge
+message PBCommonBridge {
+  PBInteractionHandle handle = 2;
+  PBInteractionStatus interaction = 3;
+  string matId = 5;
+  PBInteractionStatus status = 6;
+  PBBridgeApiError bridgeError = 7;
+  string exception = 8;
+  PBCricutDeviceSerialized device = 9;
+  repeated PBCricutDeviceSerialized deviceList = 10;
+  int32 dialPosition = 11;
+  PBBridgeSelectedTools toolInfo = 14;
+  bool abortCut = 15;
+  PBProgress progress = 16;
+  NativeModel.PBUserSettings authData = 17;
+  bool restart = 18;
+  repeated string path = 21;
+  PBMatPathData matPathData = 22;
+  int32 result = 25;
+  string message = 26;
+  int32 bluetoothReadSize = 29;
+  bytes bluetoothReadData = 30;
+  PBAccessory accessory = 32;
+  PBFirmwareUpdateOption selectedOption = 33;
+  bool forceBtUpdate = 34;
+  PBWebRequest webRequest = 35;
+  repeated PBLog logs = 36;
+  PBMachineInterface interfaceField = 37;
+  PBCartridgeInformation cartridgeData = 38;
+  double firmwareVersion = 39;
+  string pluginVersion = 40;
+  int32 analyticMachineId = 41;
+  bool entitleResult = 42;
+  PBFiducialOffset offset = 43;
+  PBMatFiducialData fiducial = 44;
+  PBTestCutPath testCutPath = 45;
+  PBTestCutResult testCutResult = 46;
+  PBCalibrationCutPath calibrationCutPath = 47;
+  PBCalibrationCutResult calibrationCutResult = 48;
+  PBConfirmationCutPath confirmationCutPath = 49;
+  PBConfirmationCutResult confirmationCutResult = 50;
+  PBCalibrationCommit commit = 51;
+  PBFiducialOffetsReport offsets = 52;
+  bool success = 53;
+  double messageProgress = 55;
+  string matPathError = 56;
+  string name = 58;
+  PBNotificationBridge notification = 59;
+  PBMethodAction methodAction = 60;
+  PBMachineStatus machineStatus = 64;
+  PBForceAccessoryType toolDetectedV2 = 65;
+  int32 detectingPathType = 66;
+  bool reprogramDevice = 67;
+  PBForceAccessoryType toolExpectedV2 = 68;
+  string logId = 69;
+  bytes firmwareFile = 71;
+  PBSpeedSettingsZTS speedSettingsZts = 72;
+  PBToolSettingsZTS toolSettingsZts = 73;
+  int32 processId = 75;
+  double requiredFirmwareVersion = 77;
+  PBFirmwareUpdateConfig firmwareUpdateConfig = 78;
+  NativeModel.PBAnalyticMachineSummary deviceAnalyticMachineSummary = 79;
+  PBForceAccessoryType forceAccessoryType = 81;
+  PBForceMatType matType = 83;
+  PBForceGaugeSettings forceGaugeSettings = 84;
+  int32 lastKnownRssi = 86;
+  string base64DevicesHelloKeyResponse = 87;
+  string base64DevicesKeyResponse = 88;
+  PBDevicesHelloRequest devicesHelloRequest = 89;
+  PBDevicesResponseRequest devicesResponseRequest = 90;
+  PBForceGaugeHistoryItem forceGaugeHistoryItem = 91;
+  repeated PBForceExecutionPlan executionPlans = 92;
+  PBForceGaugeHistories forceGaugeHistories = 93;
+  PBDrawVectors drawVectors = 96;
+  PBMachineDefaultStates machineDefaultStates = 97;
+  PBCommand command = 98;
+  PBMachineMode machineMode = 99;
+  PBBacklashExecution backlashExecution = 100;
+  NativeModel.PBDataRepo recordingRepo = 101;
+  PBUnitDevicesState unitDevicesState = 102;
+  PBMatCutExecutionPlan matcutExecutionPlan = 103;
+  repeated PBMachineMode machineModes = 104;
+  string cartridgeImageSetGroupJson = 106;
+  PBCartridgeData cartridgeImageSetGroupEncrypted = 107;
+  PBCricutToolZTS athenaHomeThetaResult = 108;
+  string thisComputerMacAddress = 109;
+  string thisComputerBluetoothVersion = 110;
+  PBMaterialSelected materialSelectedPayload = 111;
+  PBForceCurve forceCurve = 112;
+  PBGearRatio gearRatio = 113;
+  PBCDTTestPatternsModel cdtTestPatterns = 115;
+  map<string, PBMachineType> bluetoothNameToMachineType = 116;
+  PBReadEdgeSensorCommand readEdgeSensor = 117;
+  PBPenToBlade penToBlade = 118;
+  PBBridgeApiError reportedBridgeError = 119;
+  int32 bluetoothTimeout = 120;
+  PBThetaBias thetaBias = 121;
+  PBThetaHomeOffset thetaHomeOffset = 122;
+  PBDevicePath devicePathPayload = 123;
+  PBSensorType autoTuneSensorType = 124;
+  PBProductionLineParallelOffset prodLineParallelOffset = 125;
+  PBRawCommandRequestResponse rawCustomCommand = 126;
+  PBAccessoryV2 accessoryV2 = 127;
+  PBCutSquaresToAdjustPressure cutSquaresToAdjustPressure = 128;
+  PBMatLoadDeviceState matLoadDeviceState = 129;
+  repeated PBFiducialScanNotification fiducialScanNotification = 130;
+  PBCustomerTheta customerTheta = 131;
+  repeated int32 featureFlags = 132;
+  PBDriveRollerCleaningConfig driverRollerCleaningConfig = 133;
+  PBPtcTestsInputData ptcTestsData = 134;
+  PBBTAutoPairingConfig btAutoPairConfig = 135;
+  PBConnectionDiagnosticInfo connectionDiagnosticInfo = 136;
+  PBLogLevel logLevel = 137;
+  PBConnectionSelfHealInfo connectionSelfHealInfo = 138;
+  PBCPRAvailable cprAvailable = 139;
+  PBCPREngage cprEngage = 140;
+  PBCPRResult cprResult = 141;
+  PBCommandTimeoutsConfig commandTimeoutsConfig = 142;
+}
+
+// message PBInteractionHandle
+message PBInteractionHandle {
+  PBInteractionStatus currentInteraction = 4;
+}
+
+// message PBAck
+message PBAck {
+  bool ackReceived = 1;
+  bool commandDropped = 2;
+  bool motorError = 3;
+  bytes statusByte1 = 4;
+  bytes statusByte2 = 5;
+  bytes errorCode = 6;
+  bytes fifoCount = 7;
+  bool pausePressed = 8;
+  bool matloadUnloadPressed = 9;
+  int32 bytesReceived = 10;
+  PBBridgeApiError bridgeErrorEnum = 11;
+  PBSeverity bridgeErrorSeverity = 12;
+}
+
+// message PBSetMachineState
+message PBSetMachineState {
+  PBHeadType head = 1;
+  int32 pressureTable = 2;
+  int32 pressureSelect = 3;
+  double materialLength = 4;
+  double materialWidth = 5;
+  double maxSpeed = 6;
+  uint32 penMotorSpeed = 7;
+  uint32 bladeMotorSpeed = 8;
+  bool cutBezier = 9;
+  bool tangentialTheta = 10;
+  bool doOverride = 13;
+  int32 encoderCounts = 15;
+  PBAck ack = 16;
+}
+
+// message PBDrawVectors
+message PBDrawVectors {
+  repeated PBDrawVector vectors = 1;
+  double inBladeAngle = 7;
+  double outBladeAngle = 8;
+  double machineBladeAngle = 9;
+  bool isClosedPath = 10;
+}
+
+// message PBDrawVector
+message PBDrawVector {
+  PBDrawVectorType cutType = 1;
+  NativeModel.PBPoint point = 2;
+  bool completed = 3;
+  bool attemptingToSend = 4;
+  int32 commandNumber = 5;
+}
+
+// message PBMachineInterface
+message PBMachineInterface {
+  PBMachineInterfaceState led = 1;
+  PBMachineInterfaceState button = 2;
+  int32 commandsInBuffer = 3;
+  int32 dialPosition = 4;
+  int32 headState = 5;
+}
+
+// message PBMachineInterfaceState
+message PBMachineInterfaceState {
+  int32 power = 1;
+  int32 mat = 2;
+  bool go = 3;
+  int32 pause = 4;
+}
+
+// message PBGetFullStatus
+message PBGetFullStatus {
+  int32 lastZaXySpeed = 1;
+  int32 lastZbXySpeed = 2;
+  int32 lastZaEncoderOrHalfStep = 3;
+  int32 lastZbEncoderOrHalfStep = 4;
+  float lastZaPosMm = 5;
+  float lastZbPosMm = 6;
+  int32 lastRoughGramsA = 7;
+  int32 lastRoughGramsB = 8;
+  string serial = 9;
+  double firmwareVersion = 10;
+  float gearRatioA = 11;
+  float gearRatioB = 12;
+}
+
+// message PBRawCommandRequestResponse
+message PBRawCommandRequestResponse {
+  int32 requestCommand = 1;
+  int32 responseCommand = 3;
+  int32 responseTotalSize = 5;
+  int32 timeout = 6;
+  bytes requestCommandBytes = 7;
+  bytes responseCommandBytes = 8;
+}
+
+// message PBCommandLog
+message PBCommandLog {
+  int64 timestamp = 1;
+  bool isRequest = 2;
+  bool isEncrypted = 4;
+  int32 size = 5;
+  string hexBytes = 8;
+  string details = 9;
+  string timestampStr = 10;
+  bytes rawBytes = 11;
+  int32 commandTypeNew = 12;
+}
+
+// message PBCommandLogs
+message PBCommandLogs {
+  repeated PBCommandLog logs = 1;
+}
+
+// message PBNotificationBridge
+message PBNotificationBridge {
+  string matId = 1;
+  double matWidthIn = 2;
+  double matHeightIn = 3;
+  int32 dialPosition = 4;
+  PBCricutDeviceSerialized machineInfo = 5;
+  double cutWidthPt = 6;
+  double cutHeightPt = 7;
+  double cutAreaPt = 8;
+  double cutLengthPt = 9;
+  double itemWidthPt = 10;
+  double itemHeightPt = 11;
+  double itemAreaPt = 12;
+  double itemLengthPt = 13;
+  string imageId = 14;
+  string pathIndex = 15;
+  string itemArtType = 16;
+}
+
+// message PBLog
+message PBLog {
+  string title = 1;
+  string message = 2;
+  int32 level = 3;
+  string command = 4;
+  bool sentToMachine = 5;
+  string unencryptedFull = 6;
+}
+
+// message PBAccessory
+message PBAccessory {
+  string color = 2;
+  PBForceAccessoryType detectedTypeV2 = 3;
+  PBForceAccessoryType expectedTypeV2 = 4;
+  int32 detectingPathType = 5;
+  int32 distinguishingFeature = 6;
+}
+
+// message PBAccessoryV2
+message PBAccessoryV2 {
+  PBAccessoryState current = 1;
+  PBAccessoryState required = 2;
+  bool requiresToolChange = 3;
+  bool requiresPartialUnload = 4;
+}
+
+// message PBAccessoryState
+message PBAccessoryState {
+  PBToolType toolType = 1;
+  PBArtType pathType = 2;
+  string color = 3;
+  PBHeadType headType = 4;
+}
+
+// message PBCPRAvailable
+message PBCPRAvailable {
+  int32 bridgeError = 1;
+  int32 machineError = 2;
+}
+
+// message PBCPREngage
+message PBCPREngage {
+  bool startCpr = 1;
+}
+
+// message PBCPRResult
+message PBCPRResult {
+  bool success = 1;
+}
+
+// message PBWebRequest
+message PBWebRequest {
+  string action = 1;
+  string parameters = 2;
+  string method = 3;
+  string body = 4;
+  int32 methodEnum = 5;
+}
+
+// message PBState
+message PBState {
+  string name = 1;
+  bool isCorrect = 2;
+  string currentValue = 3;
+  string requiredValue = 4;
+  bool wasCorrectWhenLoadButtonLastPressed = 5;
+}
+
+// message PBSpeedValues
+message PBSpeedValues {
+  float cutVel = 1;
+  float moveVel = 2;
+  float cutAccel = 3;
+  float moveAccel = 4;
+}
+
+// message PBCDTTestPatternsModel
+message PBCDTTestPatternsModel {
+  float scaleX = 1;
+  float scaleY = 2;
+  float offsetX = 3;
+  float offsetY = 4;
+  bool autofill = 5;
+  int32 patternIndex = 6;
+  bool repeat = 7;
+  int32 repeatSeconds = 8;
+}
+
+// message PBMachineStatus
+message PBMachineStatus {
+  PBBridgeApiError bridgeError = 1;
+  string serial = 2;
+  int32 programmingInProgress = 3;
+  int32 bootloaderVariableStorageCorrupt = 4;
+  int32 userRomCrcInvalid = 5;
+  int32 crcMismatch = 6;
+  int32 rollbackFailure = 7;
+  int32 hardwarePlatformFailure = 8;
+  int32 tries = 9;
+  PBBridgeApiError bridgeErrorEnum = 10;
+  PBSeverity bridgeErrorSeverity = 11;
+}
+

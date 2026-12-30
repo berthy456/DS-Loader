@@ -1,0 +1,603 @@
+// Tool, pressure and force-gauge messages.
+//
+// Family notes:
+//  - PBToolInfo / PBToolLocation / PBPressureTableRow / PBCommonTool* are
+//    shared by every family (Maker and the newer machines alike).
+//  - The PBForce* / PBPressureTable* / PBTheta* / PBBacklash* group belongs
+//    to the force-sensing (pressure) machines of the newer generation:
+//    Cupid XL, Mars, Morpheus, Psyche, Newt, Riddle, Dumbledore, Gandalf,
+//    Eros and the Gemini/Scout-era heads. Evidence in the app code:
+//    PBForceGaugeVendorType distinguishes FORCE_GAUGE vendors,
+//    PBPressureTableRow stores per-accessory gram/encoder tables, and
+//    PBCommonBridge carries forceGaugeSettings / forceAccessoryType / matType /
+//    thetaBias / backlashExecution fields that only the pressure machines
+//    populate.
+//  - The ZORRO / EASY_PRESS / MORPH origin commands (PBZorroOriginCommand,
+//    PBEEasyPressClassOriginCommand, PBMorphOriginCommand, PBWritePressTemp,
+//    PBSetFanSettings, PBSetPlatformSequence) belong to the heat-press and
+//    plotter families (Cricut EasyPress, Explore/Air-era plotters), not cutters.
+//
+// Reconstructed from the generated protobuf JS of Design Space's app.asar.
+syntax = "proto3";
+
+package NativeModel.Bridge;
+
+import "enums.proto";
+import "geometry.proto";
+
+// message PBCommonTool
+message PBCommonTool {
+  double pct = 3;
+  int32 totalNumPasses = 4;
+  int32 currentPass = 5;
+  int32 totalMinsRemaining = 6;
+  int32 totalHoursRemaining = 7;
+  PBArtType lineType = 8;
+  int64 sentV3 = 9;
+  int64 totalV3 = 10;
+}
+
+// message PBCommonToolCut
+message PBCommonToolCut {
+  double pct = 3;
+  int32 totalNumPasses = 4;
+  int32 currentPass = 5;
+  int32 totalMinsRemaining = 6;
+  int32 totalHoursRemaining = 7;
+  int64 sentV3 = 8;
+  int64 totalV3 = 9;
+}
+
+// message PBToolInfo
+message PBToolInfo {
+  PBToolType tool = 1;
+  PBArtType line = 2;
+  NativeModel.PBTool toolFromApi = 4;
+  PBPathToPointsExportAlgorithm pathToPointsAlgorithm = 6;
+  double customOffset = 8;
+  bool useCustomOffset = 9;
+}
+
+// message PBBridgeSelectedTools
+message PBBridgeSelectedTools {
+  string firstPen = 1;
+  repeated PBToolInfo tools = 4;
+  bool isMatless = 5;
+  bool ignoreDetection = 6;
+  bool useCustomToolSettings = 9;
+  int32 spinToolSecondsOverride = 10;
+  int32 vectorSortingMethod = 11;
+  int32 spinToolRevolutionsOverride = 12;
+  bool forceKbMultiPass = 15;
+  int32 bladeAngleResetConfiguration = 16;
+  int32 bladeAngleToForceAfterEveryPath = 17;
+  bool useWalkAwayCutting = 18;
+  int32 matMode = 19;
+  bool performAutoCutoff = 20;
+  float customMoveToDeltaAfterMatLessFinishInch = 21;
+  PBAutoCutoffOptions autoCutoffOptions = 22;
+  bool doThetaBacklashBeforeCut = 23;
+  int32 bladeAlignOptions = 24;
+  int32 bladeAlignExtraTimes = 25;
+  int32 bladeDetectOptions = 26;
+  uint32 customMaxCommandsOver_56 = 27;
+  double customBezierTolerance = 28;
+  PBMachineMargins machineMargins = 29;
+  PBPathSortingConfig pathSortingConfig = 30;
+}
+
+// message PBToolLocation
+message PBToolLocation {
+  PBToolType tool = 1;
+  PBArtType artType = 2;
+  PBHeadType headType = 3;
+}
+
+// message PBCricutToolZTS
+message PBCricutToolZTS {
+  int32 inTool = 1;
+  repeated int32 flats = 2;
+  int32 inTolerance = 3;
+  repeated uint32 getThetaHomingDataPoints = 4;
+  uint32 totalDataPoints = 5;
+  uint32 totalDataPeaks = 6;
+  bool useHighRes = 7;
+  bool startAtWell = 8;
+  bool infiniteSpin = 9;
+  bool shouldStop = 10;
+  PBScanDiagnostics scanDiagnostics = 11;
+  int32 digiPotAddress = 12;
+  int32 digiPotValue = 13;
+}
+
+// message PBSpeedSettingsZTS
+message PBSpeedSettingsZTS {
+  PBSpeedGroup currentSpeedGroup = 1;
+  repeated PBSpeedGroup knownSpeedGroups = 2;
+}
+
+// message PBToolSettingsZTS
+message PBToolSettingsZTS {
+  repeated PBToolSetting knownSettings = 1;
+  PBToolSetting currentSetting = 2;
+  int32 loadedTool = 3;
+}
+
+// message PBSpeedGroup
+message PBSpeedGroup {
+  PBSpeedValues xAxis = 2;
+  PBSpeedValues yAxis = 3;
+  PBSpeedValues zaAxis = 4;
+  PBSpeedValues zbAxis = 5;
+  PBSpeedValues tAxis = 6;
+  bool draftMode = 7;
+  int32 toolType = 8;
+  int32 defaultPressureGram = 9;
+  int32 matMode = 10;
+}
+
+// message PBToolSetting
+message PBToolSetting {
+  int32 tool = 1;
+  bool pBiasEnabled = 2;
+  bool rocThresholdEnabled = 3;
+  bool tBiasEnabled = 4;
+  bool useCalcOffsets = 5;
+  bool centeredBl = 6;
+  bool tanTheta = 7;
+  float parallelOffset = 8;
+  float laggingOffset = 9;
+  float liftThreshold = 10;
+  int32 node_1 = 11;
+  int32 node_2 = 12;
+  int32 node_3 = 13;
+  int32 node_4 = 14;
+  int32 node_5 = 15;
+}
+
+// message PBPressureTableRow
+message PBPressureTableRow {
+  PBForceAccessoryType forceAccessoryType = 1;
+  int32 memoryPosition = 2;
+  uint32 grams = 3;
+  uint32 encoderPosMm = 4;
+  double convertedMmPosition = 5;
+  uint32 encoderPosMmMatLess = 6;
+  uint32 encoderPosMmCardMat = 7;
+  double convertedMmPositionMatLess = 8;
+  double convertedMmPositionCardMat = 9;
+}
+
+// message PBSerialNumber
+message PBSerialNumber {
+  string serial = 1;
+}
+
+// message PBForceGaugeDevice
+message PBForceGaugeDevice {
+  int32 comPort = 1;
+  string serial = 2;
+  int32 accessoryType = 3;
+  int32 timesMeasured = 4;
+  int32 lastReadPressure = 5;
+  int32 vendorType = 6;
+  string comPortString = 7;
+}
+
+// message PBForceExecutionPlan
+message PBForceExecutionPlan {
+  string id = 1;
+  repeated PBForceExecution executions = 2;
+}
+
+// message PBForceExecution
+message PBForceExecution {
+  string id = 1;
+  int32 accessoryType = 2;
+  int32 matType = 3;
+  PBForceGaugeDevice forceDevice = 5;
+}
+
+// message PBForceTarget
+message PBForceTarget {
+  double startPosition = 1;
+  double targetGram = 2;
+  double minPosition = 3;
+  double maxPosition = 4;
+  string id = 5;
+}
+
+// message PBForceGaugeSettings
+message PBForceGaugeSettings {
+  string id = 1;
+  uint32 lowCutPort = 2;
+  uint32 lowAccessoryPort = 3;
+  uint32 highCutPort = 4;
+  repeated PBForceTarget bladeLowTargets = 5;
+  repeated PBForceTarget accessoryLowTargets = 6;
+  repeated PBForceTarget bladeHighTargets = 7;
+  double gearRatioA = 8;
+  double gearRatioB = 9;
+  bool forceUseMockGaugeDevice = 10;
+  repeated PBForceGaugeDevice foundForceDevices = 11;
+  string message = 12;
+}
+
+// message PBForceGaugeInitialRead
+message PBForceGaugeInitialRead {
+  string id = 1;
+  double posMm = 2;
+  double grams = 3;
+  double posErrorEncoderCnts = 4;
+  double incrChangeX = 5;
+  double incrChangeY = 6;
+}
+
+// message PBForceGaugeHistoryItem
+message PBForceGaugeHistoryItem {
+  string id = 1;
+  int32 index = 2;
+  double targetGrams = 3;
+  double lowLimit = 4;
+  double highLimit = 5;
+  double startZPosition = 6;
+  double startIncrementPosition = 7;
+  PBForceGaugeInitialRead initialRead = 8;
+  repeated PBForceGaugeInitialRead measureRead = 9;
+  PBForceGaugeInitialRead finalRead = 10;
+  PBForceExecution execution = 11;
+}
+
+// message PBForceGaugeHistory
+message PBForceGaugeHistory {
+  string id = 1;
+  string version = 2;
+  bool result = 3;
+  string time = 4;
+  repeated PBForceGaugeHistoryItem items = 5;
+  string serial = 6;
+  int32 matType = 8;
+  int32 deviceType = 9;
+  int32 machineType = 10;
+}
+
+// message PBForceGaugeHistories
+message PBForceGaugeHistories {
+  string id = 1;
+  string version = 2;
+  bool result = 3;
+  string time = 4;
+  string serial = 5;
+  PBForceGaugeHistory lowCutHistory = 6;
+  PBForceGaugeHistory lowAccHistory = 7;
+  PBForceGaugeHistory highCutHistory = 8;
+  int32 currentMatType = 9;
+  int32 currentDeviceType = 10;
+}
+
+// message PBForceCurve
+message PBForceCurve {
+  double startDepthEncoderCounts = 1;
+  double endDepthEncoderCounts = 2;
+  double incrementEncoderCounts = 3;
+  double gearRatioA = 5;
+  double gearRatioB = 6;
+  int32 accessoryType = 7;
+  repeated PBForceCurveItem items = 8;
+  int32 matType = 9;
+  int32 maxGramsBeforeExit = 10;
+  int32 measureTwice = 11;
+  PBForceGaugeDevice device = 12;
+  bool shouldPlungeHead = 14;
+  int32 dwellTime = 15;
+  int32 curveActionType = 16;
+  repeated double measurePressureAtPositions = 17;
+}
+
+// message PBForceCurveItem
+message PBForceCurveItem {
+  double encoderCounts = 1;
+  double pressure = 2;
+  bool gearRatioASelected = 3;
+  double gearRatio = 4;
+  double posMm = 5;
+  int32 verifyReferenceMemoryPosition = 6;
+}
+
+// message PBThetaBias
+message PBThetaBias {
+  int32 mode = 1;
+  float xSpacing = 2;
+  float ySpacing = 3;
+  float xPosition = 4;
+  float yPosition = 5;
+  float beginValue = 6;
+  float endValue = 7;
+  int32 xSteps = 8;
+  int32 ySteps = 9;
+  float startAngleRadians = 10;
+  float selectedValueRadians = 11;
+  float currentValueTheta1 = 12;
+  float currentValueTheta2 = 13;
+  float currentValueTheta3 = 14;
+  float currentValueCcw = 15;
+  float diameterTheta1 = 16;
+  float diameterTheta2 = 17;
+  float diameterTheta3 = 18;
+  float diameterCcw = 19;
+  bool forcePackCommands = 20;
+  int32 rotateSettings = 22;
+}
+
+// message PBThetaHomeOffset
+message PBThetaHomeOffset {
+  float testLocationX = 1;
+  float testLocationY = 2;
+  float refLineInch = 3;
+  float rollingBladeSpacing = 4;
+  int32 numRows = 5;
+  float saveValuesDegrees = 6;
+  int32 numColumns = 7;
+  float rollingBladeVerticalSpacing = 8;
+  bool useIxVerificationMethod = 9;
+}
+
+// message PBGearRatio
+message PBGearRatio {
+  double xGearRatio = 1;
+  double yGearRatio = 2;
+  NativeModel.PBSize squareSize = 3;
+  double x1 = 4;
+  double x2 = 5;
+  double x3 = 6;
+  double y1 = 7;
+  double y2 = 8;
+  double y3 = 9;
+  double adjustedXGearRatio = 10;
+  double yGearRatioMatless = 12;
+  double adjustedYGearRatio = 13;
+  double adjustedYGearRatioMatless = 14;
+  bool isMatless = 15;
+  double xOffset = 16;
+  double yOffset = 17;
+}
+
+// message PBPenToBlade
+message PBPenToBlade {
+  bool doNotApplyOffsets = 1;
+  bool saveAsFactoryDefaults = 2;
+  int32 horizontal = 3;
+  int32 vertical = 4;
+  float currentPenToBladeX = 5;
+  float currentPenToBladeY = 6;
+  uint32 currentPenToBladeXInt = 7;
+  uint32 currentPenToBladeYInt = 8;
+  float currentPenToBladeXFlash = 9;
+  float currentPenToBladeYFlash = 10;
+  uint32 currentPenToBladeXIntFlash = 11;
+  uint32 currentPenToBladeYIntFlash = 12;
+  float penToBladeNewX = 13;
+  float penToBladeNewY = 14;
+}
+
+// message PBBacklashExecution
+message PBBacklashExecution {
+  string id = 1;
+  int32 type = 2;
+  NativeModel.PBPoint cutSettings = 3;
+  NativeModel.PBPoint drawSettings = 4;
+  PBBacklashSettings settings = 5;
+  float currentXBladeBacklash = 6;
+  float currentYBladeBacklash = 7;
+  float currentXPenBacklash = 8;
+  float currentYPenBacklash = 9;
+  PBBacklashSaveValues saveValues = 10;
+}
+
+// message PBBacklashSettings
+message PBBacklashSettings {
+  string id = 1;
+  double bladeOffset = 2;
+  double bezierDivisions = 3;
+  uint32 stepsX = 4;
+  uint32 stepsY = 5;
+  NativeModel.PBPoint scale = 6;
+  float xBacklashStart = 7;
+  float xBacklashStop = 8;
+  float yBacklashStart = 9;
+  float yBacklashStop = 10;
+  uint32 zMotorSpeed = 11;
+  bool packDrawVectorCommands = 12;
+  bool enableTangentialCutting = 13;
+  bool honorBladeAngleOverStartPosition = 14;
+}
+
+// message PBBacklashSaveValues
+message PBBacklashSaveValues {
+  string id = 1;
+  int32 type = 2;
+  repeated uint32 cutHorizontalChoices = 3;
+  repeated uint32 cutVerticalChoices = 4;
+  repeated uint32 drawHorizontalChoices = 5;
+  repeated uint32 drawVerticalChoices = 6;
+  uint32 cutHorizontalChoice = 7;
+  uint32 cutVerticalChoice = 8;
+  uint32 drawHorizontalChoice = 9;
+  uint32 drawVerticalChoice = 10;
+  bool saveAsFactoryDefaults = 11;
+  repeated float cutHorizontalChoicesIncrement = 12;
+  repeated float cutVerticalChoicesIncrement = 13;
+  repeated float drawHorizontalChoicesIncrement = 14;
+  repeated float drawVerticalChoicesIncrement = 15;
+  bool doSaveSettings = 16;
+}
+
+// message PBScanDiagnostics
+message PBScanDiagnostics {
+  bool useXDirection = 1;
+  double scanLength = 2;
+  int32 expectedEdges = 3;
+  double fromXPosition = 4;
+  double fromYPosition = 5;
+  bool useCurrentPosition = 6;
+  int32 detectedEdges = 7;
+  bool useRawColorData = 8;
+  bool doContinuous = 9;
+  bool randomizeStart = 10;
+  repeated PBColorDrawSensorData sensorData = 11;
+  repeated PBScanDiagnosticsScanResultItem scanResults = 12;
+}
+
+// message PBColorDrawSensorData
+message PBColorDrawSensorData {
+  uint32 monochrome = 1;
+  uint32 red = 2;
+  uint32 green = 3;
+  uint32 blue = 4;
+  float xCoordinate = 5;
+  float yCoordinate = 6;
+  uint32 sampleNumber = 7;
+}
+
+// message PBScanDiagnosticsScanResultItem
+message PBScanDiagnosticsScanResultItem {
+  int32 scanIndex = 1;
+  NativeModel.PBPoint edgeLocation = 2;
+  int32 edgesFound = 3;
+  string dateTime = 4;
+  NativeModel.PBPoint currentLocation = 5;
+  NativeModel.PBPoint moveToLocation = 6;
+  NativeModel.PBPoint randomPoint = 7;
+}
+
+// message PBReadEdgeSensorCommand
+message PBReadEdgeSensorCommand {
+  bool frontLeftSensorFlag = 1;
+  int32 frontLeftSensorResult = 2;
+  bool frontRightSensorFlag = 3;
+  int32 frontRightSensorResult = 4;
+  bool rearSensorFlag = 5;
+  int32 rearSensorResult = 6;
+  repeated PBSensorResult results = 7;
+}
+
+// message PBSensorResult
+message PBSensorResult {
+  bool isDigitalOrAnalog = 1;
+  int32 result = 2;
+  int32 orderNumber = 3;
+  int32 sensorType = 4;
+}
+
+// message PBSimulateButton
+message PBSimulateButton {
+  int32 button = 1;
+}
+
+// message PBToolTypeState
+message PBToolTypeState {
+  int32 toolType = 1;
+  int32 headType = 2;
+  int32 artType = 3;
+  string api2Name = 4;
+  bool isDefaultForArtType = 5;
+  string id = 6;
+  bool fastModeCapable = 7;
+}
+
+// message PBZorroOriginCommand
+message PBZorroOriginCommand {
+  PBSetMachineState setMachineState = 6;
+  PBSerialNumber setSerial = 39;
+  PBSerialNumber getSerial = 40;
+  PBGetFullStatus getFullStatus = 42;
+}
+
+// message PBActivateDeactivateCommand
+message PBActivateDeactivateCommand {
+  bool shouldActivate = 1;
+  string response = 2;
+}
+
+// message PBWritePressTemp
+message PBWritePressTemp {
+  int32 temp = 1;
+  string response = 2;
+}
+
+// message PBEEasyPressClassOriginCommand
+message PBEEasyPressClassOriginCommand {
+  PBActivateDeactivateCommand activateDeactivate = 1;
+  PBWritePressTemp writePressTemp = 2;
+}
+
+// message PBSetFanSettings
+message PBSetFanSettings {
+  bool setFanSpeed = 1;
+  float fanSpeed = 2;
+  bool setMaterialAbsentTimeout = 3;
+  int32 materialAbsentTimeoutSeconds = 4;
+  bool setInactivityTimeout = 5;
+  int32 inactivityTimeoutSeconds = 6;
+}
+
+// message PBGetFanSettings
+message PBGetFanSettings {
+  float fanSpeed = 1;
+  int32 materialAbsentTimeoutSeconds = 2;
+  int32 inactivityTimeoutSeconds = 3;
+}
+
+// message PBMorphOriginCommand
+message PBMorphOriginCommand {
+  PBSetFanSettings setFanSettings = 1;
+  PBGetFanSettings getFanSettings = 2;
+}
+
+// message PBSetPlatformSequence
+message PBSetPlatformSequence {
+  int32 iValue_0 = 1;
+  int32 iValue_1 = 2;
+  int32 iValue_2 = 3;
+  int32 iValue_3 = 4;
+  int32 iValue_4 = 5;
+  int32 iValue_5 = 6;
+  int32 iValue_6 = 7;
+  int32 iValue_7 = 8;
+  int32 convertedValue = 9;
+  string serial = 10;
+}
+
+// message PBCommand
+message PBCommand {
+  PBZorroOriginCommand zorro = 3;
+  bool success = 5;
+  string errorMessage = 6;
+  bool expectResponse = 7;
+  PBEEasyPressClassOriginCommand ezClass = 9;
+  PBSetPlatformSequence setPlatformSequence = 11;
+  PBMorphOriginCommand morph = 12;
+}
+
+// message PBCustomerTheta
+message PBCustomerTheta {
+  int32 plungesPerRow = 1;
+  int32 numberOfRows = 2;
+  float offsetStartDegree = 3;
+  float offsetEndDegree = 4;
+  float startPositionInchX = 5;
+  float startPositionInchY = 6;
+  float spaceBetweenRows = 7;
+  float currentDegreeValueInMemory = 8;
+  float newDegreeValueToSaveToMemory = 9;
+  float refLineInch = 10;
+  float thetaBacklashValue = 11;
+  float progressPercentage = 12;
+  float progressCurrentThetaDegree = 13;
+  int32 thetaBacklashRevolutions = 14;
+  float spaceBetweenPlunges = 15;
+  bool homeAfterEveryPlunge = 16;
+  bool useDragKnifeForReference = 17;
+  bool useStraightLinesInsteadOfPlunges = 18;
+}
+

@@ -1,0 +1,364 @@
+// Path and mat-path data messages.
+//
+// PBMatPathData is the family-agnostic mat path payload: it rides in
+// PBCommonBridge.matPathData (field 22) for every family that cuts mats, and
+// in PBProgress.finishedPath / nextPath. The NativePathOperation messages
+// (from the path-operation plugin, namespace NativePathOperation in main.js)
+// are used by all families to weld / slice / transform / trace / encrypt
+// paths before cutting; the plugin binary is the same across families.
+//
+// Reconstructed from the generated protobuf JS of Design Space's app.asar
+// (chunk-DFowBT-7.js for NativeModel.Bridge.PBMatPathData, main.js for
+// NativePathOperation.*).
+syntax = "proto3";
+
+// The mat-path messages below are in NativeModel.Bridge; the
+// NativePathOperation.* messages (second half of this file) live in the
+// NativePathOperation package in the app. Both are kept here for convenience;
+// regenerate with split packages if strict compilation is needed.
+package NativeModel.Bridge;
+
+import "enums.proto";
+import "geometry.proto";
+
+// message PBMatPathData
+message PBMatPathData {
+  int32 fiducialId = 1;
+  string pathData = 2;
+  string pathColor = 4;
+  string pathId = 5;
+  string imageId = 6;
+  string imageName = 7;
+  string imageType = 8;
+  string importType = 9;
+  repeated PBMatPathData imageData = 10;
+  NativeModel.PBSize materialSize = 11;
+  repeated PBMatFiducialData fiducialData = 12;
+  PBArtType actualPathType = 14;
+  bool pathEncrypted = 19;
+  NativeModel.PBMatrix transform = 20;
+  repeated uint32 contourActiveFlags = 21;
+  PBToolType artTool = 25;
+  bool scanOffsetApplied = 27;
+  uint32 totalNumPasses = 30;
+  PBForceAccessoryType distinguishingFeature = 35;
+  repeated PBPathSplitData pathSplitData = 36;
+  double pathWidthPt = 37;
+  double pathHeightPt = 38;
+  double pathLengthPt = 39;
+  double pathAreaPt = 40;
+  int32 currentPassV2 = 44;
+  bool useCustomPressure = 45;
+  int32 customPressure = 46;
+  uint64 totalV3 = 47;
+  uint64 totalThisPassV3 = 48;
+  int64 sentV3 = 49;
+  int64 sentThisPassV3 = 50;
+  NativeModel.PBPoint inPoint = 51;
+  NativeModel.PBPoint outPoint = 52;
+  NativeModel.PBRect boundingBox = 53;
+  double pathXLengthPt = 54;
+  double pathYLengthPt = 55;
+  int32 quadrant = 56;
+  int64 lastCutPathIndex = 57;
+}
+
+// message PBPathSplitData
+message PBPathSplitData {
+  uint32 id = 1;
+  string path = 2;
+  bool sent = 3;
+  PBDrawVectors vectors = 5;
+  int64 cutId = 6;
+}
+
+// message PBMatFiducialData
+message PBMatFiducialData {
+  int32 fiducialId = 1;
+  NativeModel.PBPoint location = 2;
+  NativeModel.PBSize imageSize = 3;
+  NativeModel.PBSize fiducialSize = 4;
+  double lineWidth = 5;
+  double fiducialPadding = 6;
+  NativeModel.PBMatrix scanResult = 7;
+  NativeModel.PBSize materialSize = 8;
+  double searchRange = 9;
+  int32 scanPointNeeded = 10;
+  bool ptccResetStoredValues = 11;
+  NativeModel.PBMatrix24 transformMat = 12;
+}
+
+// message PathData
+message PathData {
+  string path = 1;
+  bool isEncrypted = 2;
+  PBMatrixPathOp transform = 3;
+  repeated uint32 contourActiveFlags = 4;
+}
+
+// message TraceImageData
+message TraceImageData {
+  repeated uint32 imageData = 1;
+  int32 imageWidth = 2;
+  int32 imageHeight = 3;
+  int32 turdSize = 4;
+  int32 alphaMax = 5;
+  double oppTolerance = 6;
+  int32 turnPolicy = 7;
+}
+
+// message PathResult
+message PathResult {
+  string path = 1;
+  PBSizePathOp layerNativeSize = 2;
+  PBPointPathOp groupOffset = 3;
+  PBPointPathOp layerOffset = 4;
+  PBPointPathOp layerOffsetFromSource = 5;
+  PBSizePathOp groupScale = 6;
+  PBSizePathOp layerScale = 7;
+}
+
+// message SliceResult
+message SliceResult {
+  PBPointPathOp groupOffset = 1;
+  PathResult aMinusB = 2;
+  PathResult aIntB = 3;
+  PathResult bMinusA = 4;
+  PathResult bIntA = 5;
+}
+
+// message PBSVGPathNode
+message PBSVGPathNode {
+  int32 command = 1;
+  PBPointPathOp point = 2;
+  PBPointPathOp control1 = 3;
+  PBPointPathOp control2 = 4;
+}
+
+// message PBMatVectorFillData
+message PBMatVectorFillData {
+  int32 fillType = 1;
+  double toolWidth = 2;
+  double density = 3;
+  double offset = 4;
+  double lineAngle = 5;
+  double particleMaxRandomSpacing = 6;
+  double particleRandomRotation = 7;
+  double particleMinScale = 8;
+  double particleMaxScale = 9;
+  string particleFillPath = 10;
+  double particlePhase = 11;
+  int32 waveType = 12;
+  uint32 waveNumberOfHalfWaves = 13;
+  double wavePhase = 14;
+  double waveAmplitude = 15;
+  uint32 wavePeriod = 16;
+}
+
+// message PBCommonSVGRequest
+message PBCommonSVGRequest {
+  string path = 1;
+  PBMatrixPathOp matrix = 2;
+  PBPointPathOp point = 3;
+  double tolerance = 4;
+  PBPointPathOp minRequest = 5;
+  PBPointPathOp maxRequest = 6;
+}
+
+// message PBCommonSVGResponse
+message PBCommonSVGResponse {
+  string path = 1;
+  PBPointPathOp minResponse = 2;
+  PBPointPathOp maxResponse = 3;
+  repeated PBPointPathOp points = 4;
+  bool clockwise = 5;
+  repeated PBSVGPathNode pathNodes = 6;
+  repeated string paths = 7;
+  repeated uint32 bitField = 8;
+  PBPointPathOp point = 9;
+  string aMinusB = 10;
+  string bMinusA = 11;
+  string intersection = 12;
+}
+
+
+// ---- NativePathOperation namespace (from main.js) ----
+
+// PBMatrixPathOp — NativePathOperation (main.js)
+message PBMatrixPathOp {
+  double a = 1;
+  double b = 2;
+  double c = 3;
+  double d = 4;
+  double e = 5;
+  double f = 6;
+}
+
+
+// PBPathOperationInteractionMessage — NativePathOperation (main.js)
+message PBPathOperationInteractionMessage {
+  string messageGuid = 1;
+  string logId = 2;
+  PBUserSettingsPathOp userSettings = 3;
+  double processingTime = 4;
+  string responseError = 5;
+  RequestPathOperationMetaData requestMetaData = 6;
+  ResponsePathOperationMetaData responseMetaData = 7;
+  RequestPathOperationWeld requestPathOperationWeld = 8;
+  ResponsePathOperationWeld responsePathOperationWeld = 9;
+  RequestPathOperationSlice requestPathOperationSlice = 10;
+  ResponsePathOperationSlice responsePathOperationSlice = 11;
+  RequestPathOperationTraceImage requestPathTraceImage = 12;
+  ResponsePathOperationTraceImage responsePathTraceImage = 13;
+  RequestPathOperationTransformPath requestPathTransform = 14;
+  ResponsePathOperationTransformPath responsePathTransform = 15;
+  RequestPathOperationGetBounds requestPathGetBounds = 16;
+  ResponsePathOperationGetBounds responsePathGetBounds = 17;
+  RequestPathOperationEncrypt requestPathEncrypt = 18;
+  ResponsePathOperationEncrypt responsePathEncrypt = 19;
+  RequestPathOperationDecrypt requestPathDecrypt = 20;
+  ResponsePathOperationDecrypt responsePathDecrypt = 21;
+  RequestPathOperationWeldSimple requestPathOperationWeldSimple = 22;
+  ResponsePathOperationWeldSimple responsePathOperationWeldSimple = 23;
+  RequestPathOperationSliceSimple requestPathOperationSliceSimple = 24;
+  ResponsePathOperationSliceSimple responsePathOperationSliceSimple = 25;
+  RequestPathOperationUpdatePathPoints requestPathOperationUpdatePathPoints = 26;
+  ResponsePathOperationUpdatePathPoints responsePathOperationUpdatePathPoints = 27;
+  RequestPathOperationGetPathPoints requestPathOperationGetPathPoints = 28;
+  ResponsePathOperationGetPathPoints responsePathOperationGetPathPoints = 29;
+  RequestPathOperationGetPathDirection requestPathOperationGetPathDirection = 30;
+  ResponsePathOperationGetPathDirection responsePathOperationGetPathDirection = 31;
+  RequestPathOperationDoVectorFill requestPathOperationDoVectorFill = 32;
+  ResponsePathOperationDoVectorFill responsePathOperationDoVectorFill = 33;
+  RequestPathOperationParsePath requestPathOperationParsePath = 34;
+  ResponsePathOperationParsePath responsePathOperationParsePath = 35;
+}
+
+
+// PBPointPathOp — NativePathOperation (main.js)
+message PBPointPathOp {
+  double x = 1;
+  double y = 2;
+}
+
+
+// PBRectPathOp — NativePathOperation (main.js)
+message PBRectPathOp {
+  PBPointPathOp point = 1;
+  PBSizePathOp size = 2;
+}
+
+
+// PBSizeIntPathOp — NativePathOperation (main.js)
+message PBSizeIntPathOp {
+  int32 width = 1;
+  int32 height = 2;
+}
+
+
+// PBSizePathOp — NativePathOperation (main.js)
+message PBSizePathOp {
+  double height = 1;
+  double width = 2;
+}
+
+
+// PBUserSettingsPathOp — NativePathOperation (main.js)
+message PBUserSettingsPathOp {
+  string setting1 = 1;
+  string setting2 = 2;
+  string settings1 = 3;
+  string settings2 = 4;
+  string settings3 = 5;
+  string settings4 = 6;
+  string settings5 = 7;
+  string settings6 = 8;
+  string settings7 = 9;
+  string settings8 = 10;
+  string settings9 = 11;
+  string settings10 = 12;
+  string settings11 = 13;
+}
+
+
+// RequestPathOperationDoVectorFill — NativePathOperation (main.js)
+message RequestPathOperationDoVectorFill {
+  repeated PathData pathsToFill = 1;
+  PBMatVectorFillData vectorFillData = 2;
+}
+
+
+// RequestPathOperationSlice — NativePathOperation (main.js)
+message RequestPathOperationSlice {
+  PathData pathA = 1;
+  PathData pathB = 2;
+  bool isEncryped = 3;
+}
+
+
+// RequestPathOperationSliceSimple — NativePathOperation (main.js)
+message RequestPathOperationSliceSimple {
+  string path_1 = 1;
+  string path_2 = 2;
+}
+
+
+// RequestPathOperationTransformPath — NativePathOperation (main.js)
+message RequestPathOperationTransformPath {
+  string path = 1;
+  PBMatrixPathOp matrix = 2;
+}
+
+
+// RequestPathOperationUpdatePathPoints — NativePathOperation (main.js)
+message RequestPathOperationUpdatePathPoints {
+  PBPointPathOp point = 1;
+  PBPointPathOp minRequest = 2;
+  PBPointPathOp maxRequest = 3;
+}
+
+
+// RequestPathOperationWeld — NativePathOperation (main.js)
+message RequestPathOperationWeld {
+  repeated PathData paths = 1;
+  bool isEncryped = 3;
+}
+
+
+// RequestPathOperationWeldSimple — NativePathOperation (main.js)
+message RequestPathOperationWeldSimple {
+  string path_1 = 1;
+  string path_2 = 2;
+}
+
+
+// ResponseError — NativePathOperation (main.js)
+message ResponseError {
+  string error = 1;
+  int32 errorNum = 2;
+}
+
+
+// ResponsePathOperationGetBounds — NativePathOperation (main.js)
+message ResponsePathOperationGetBounds {
+  PBPointPathOp minResponse = 1;
+  PBPointPathOp maxResponse = 2;
+}
+
+
+// ResponsePathOperationSliceSimple — NativePathOperation (main.js)
+message ResponsePathOperationSliceSimple {
+  string aMinusB = 1;
+  string bMinusA = 2;
+  string intersection = 3;
+}
+
+
+// ResponsePathOperationUpdatePathPoints — NativePathOperation (main.js)
+message ResponsePathOperationUpdatePathPoints {
+  PBPointPathOp point = 1;
+  PBPointPathOp minResponse = 2;
+  PBPointPathOp maxResponse = 3;
+}
+
+

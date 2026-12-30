@@ -1,0 +1,1205 @@
+// Enums of the Cricut Design Space bridge protocol.
+//
+// Reconstructed from the generated protobuf JS inside Design Space's app.asar
+// (the T.NativeModel.Bridge.PB* enum tables, pbjs `e[t[0]=`NAME`]=V` form) and
+// the TypeScript enums of the app bundle (machine family / machine type /
+// tool / art type tables). Negative values are real enum members; proto3
+// requires the first declared member to be zero, so a synthetic UNKNOWN=0 is
+// added where the source enum had no zero member.
+syntax = "proto3";
+
+package NativeModel.Bridge;
+
+enum PBConnectionType {
+  UNKNOWN_CT = 0;
+  BLUETOOTH_CT = 1;
+  USB_CT = 2;
+  HID_CT = 3;
+  BLE_CT = 4;
+}
+
+enum PBMachineType {
+  LOKI_EROS_MT = -207; // negative value
+  LOKI_GANDALF_MT = -206; // negative value
+  LOKI_RIDDLE_MT = -205; // negative value
+  LOKI_NEWT_MT = -204; // negative value
+  LOKI_PSYCHE_MT = -203; // negative value
+  LOKI_DUMBLEDORE_MT = -202; // negative value
+  LOKI_INCREDIBOY_MT = -201; // negative value
+  LOKI_UNDERMINER_MT = -200; // negative value
+  QUARK_LT_230_MT = -131; // negative value
+  QUARK_LT_110_MT = -130; // negative value
+  QUARK_230_MT = -129; // negative value
+  QUARK_110_MT = -128; // negative value
+  PROTON_230_MT = -127; // negative value
+  PROTON_110_MT = -126; // negative value
+  NEUTRON_230_MT = -125; // negative value
+  NEUTRON_110_MT = -124; // negative value
+  BROOKLYN_230_MT = -121; // negative value
+  BROOKLYN_110_MT = -120; // negative value
+  ATMOSPHERE12_230_MT = -119; // negative value
+  ATMOSPHERE9_230_MT = -118; // negative value
+  ATMOSPHERE12_110_MT = -117; // negative value
+  ATMOSPHERE9_110_MT = -116; // negative value
+  ROOT_BEER_230_MT = -114; // negative value
+  ROOT_BEER_APP_230_MT = -112; // negative value
+  VULCAN_APP_MT = -111; // negative value
+  ROOT_BEER_APP_MT = -110; // negative value
+  VULCAN_MT = -109; // negative value
+  ROOT_BEER_MT = -108; // negative value
+  EZP_EP12_230_MT = -107; // negative value
+  EZP_EP9_230_MT = -106; // negative value
+  EZP_EP6_230_MT = -105; // negative value
+  EZP_EP12_120_MT = -104; // negative value
+  EZP_EP9_120_MT = -103; // negative value
+  EZP_EP6_120_MT = -102; // negative value
+  EZP_APP_MODE_MT = -101; // negative value
+  CART_ADAPTER_MT = -100; // negative value
+  BLUETOOTH_MODULE_MT = -99; // negative value
+  SMARTIES_MT = -98; // negative value
+  HYDROGEN_LITE_MT = -2; // negative value
+  HYDROGEN_MT = -1; // negative value
+  NOT_IMPORTANT_MT = 0;
+  V1_MT = 1;
+  EXPRESSION_MT = 2;
+  CREATE_MT = 3;
+  EXPRESSION2_MT = 4;
+  MINI_MT = 5;
+  ZORRO_MT = 7;
+  HELIUM_MT = 8;
+  WARRO_MT = 9;
+  HELIUM2_MT = 10;
+  ATHENA_MT = 11;
+  CUPID_MT = 12;
+  MORPHEUS_MT = 13;
+  SCAMANDER_MT = 14;
+  VOLDEMORT_MT = 15;
+  ZEUS_MT = 16;
+  INCREDIBOY_MT = 17;
+  UNDERMINER_MT = 18;
+  CUPIDXL_MT = 19;
+  DUMBLEDORE_MT = 20;
+  PSYCHE_MT = 21;
+  NEWT_MT = 22;
+  RIDDLE_MT = 23;
+  GANDALF_MT = 24;
+  EROS_MT = 25;
+  GEMINI_MT = 26;
+  SCOUT_MT = 27;
+  TITAN_MT = 28;
+  RANGER_MT = 29;
+  SPRITE_MT = 30;
+  VOYAGER_MT = 31;
+}
+
+enum PBMachineFamily {
+  EXPLORE_FAMILY = 0;
+  MAKER_FAMILY = 1;
+  CUPID_FAMILY = 2;
+  EASY_PRESS2_FAMILY = 3;
+  MORPHEUS_FAMILY = 4;
+  SCAMANDER_FAMILY = 5;
+  VOLDEMORT_FAMILY = 6;
+  ROOTBEER = 7;
+  VULCAN = 8;
+  ZEUS_FAMILY = 9;
+  BROOKLYN = 10;
+  ATMOSPHERE = 11;
+  MARS_FAMILY = 12;
+  DUMBLEDORE_FAMILY = 20;
+  PSYCHE_FAMILY = 21;
+  NEWT_FAMILY = 22;
+  RIDDLE_FAMILY = 23;
+  GANDALF_FAMILY = 24;
+  EROS_FAMILY = 25;
+  GEMINI_FAMILY = 26;
+  SCOUT_FAMILY = 27;
+  TITAN_FAMILY = 28;
+  HYDROGEN = 29;
+  HYDROGEN_LITE = 30;
+}
+
+enum PBToolType {
+  NONE_TT = 0;
+  ROLLING_BLADE_TT = 1;
+  DRAG_KNIFE_TT = 2;
+  TANGENTIAL_BLADE_TT = 3;
+  PEN_DT_TT = 4;
+  STYLUS_TT = 5;
+  SCORING_WHEEL_TT = 6;
+  PERFORATION_WHEEL_TT = 9;
+  DEBOSSING_TOOL_TT = 10;
+  WAVE_TOOL_TT = 11;
+  ENGRAVE_TOOL_TT = 12;
+  MIDAS_FINE_TOOL_TT = 13;
+  MIDAS_REGULAR_TOOL_TT = 14;
+  MIDAS_BOLD_TOOL_TT = 15;
+  DOUBLE_SCORING_WHEEL_TT = 98;
+  DEEP_CUT_TT = 99;
+  AUTO_CUTOFF_TOOL_TT = 100;
+  SCORE_TIP_TOOL_TT = 101;
+  ENGRAVE_STATIC_TOOL_TT = 102;
+}
+
+enum PBArtType {
+  NONE_ART_TYPE = 0;
+  CUT_ART_TYPE = 1;
+  DRAW_ART_TYPE = 2;
+  PRINT_ART_TYPE = 3;
+  SCORE_ART_TYPE = 4;
+  DEBOSS_ART_TYPE = 5;
+  WAVE_ART_TYPE = 6;
+  ENGRAVE_ART_TYPE = 7;
+  PERFORATE_ART_TYPE = 8;
+  MIDAS_FINE_ART_TYPE = 10;
+  MIDAS_REGULAR_ART_TYPE = 11;
+  MIDAS_BOLD_ART_TYPE = 12;
+  PERFORATE_STITCH_ART_TYPE = 13;
+  DEBOSS_BROAD_ART_TYPE = 14;
+  CUT_DIE_ART_TYPE = 15;
+  CUT_KISS_ART_TYPE = 16;
+  AUTO_CUTOFF_TYPE = 98;
+}
+
+enum PBHeadType {
+  CLAMP_A_HT = 0;
+  CLAMP_B_HT = 1;
+  UNKNOWN_HT = 2;
+}
+
+enum PBAvailableHeadType {
+  CLAMP_A_B_AHT = 0;
+  CLAMP_A_AHT = 1;
+  NONE_AHT = 2;
+}
+
+enum PBDevicePresenceState {
+  UNKNOWN = 0;
+  PRESENT = 1;
+  ABSENT = 2;
+}
+
+enum PBHardwareRefreshType {
+  ORIGINAL_BUILD_HRT = 0;
+  LOMAKER_HRT = 2;
+  SLOMAKER_HRT = 3;
+  SCAMAKER_HRT = 4;
+}
+
+enum PBMethodAction {
+  NONE_MA = 0;
+  GET_PLUGIN_VERSION_MA = 9;
+  GET_OPEN_DEVICE_MA = 10;
+  SET_OR_UPDATE_DEVICE_MA = 11;
+  STARTUP_BRIDGE_MA = 12;
+  STOP_BRIDGE_MA = 13;
+  ON_INTERACTION_UPDATE_MA = 14;
+  ENUMERATE_MA = 15;
+  OPEN_MA = 16;
+  CLOSE_MA = 17;
+  CLEAR_BUFFER_MA = 18;
+  WRITE_BUFFER_MA = 19;
+  READ_BUFFER_MA = 20;
+  REFRESH_BLUETOOTH_SOCKET_MA = 21;
+  GET_DRAW_VECTORS_MA = 22;
+  GET_PATH_FROM_VECTORS_MA = 23;
+  GET_MACHINE_DEFAULT_STATES_MA = 24;
+  SET_LEARNING_MODEL_MA = 25;
+  GET_LEARNING_MODEL_MA = 26;
+  ENABLE_LEARNING_MODEL_MA = 27;
+  EXECUTE_COMMAND_MA = 28;
+  SET_MACHINE_MODE_MA = 29;
+  GET_MACHINE_MODES_MA = 30;
+  GET_COMMAND_LOG_MA = 31;
+  DRAW_DEVICE_CUT_PATH_MA = 32;
+  EXECUTE_RAW_COMMAND = 33;
+  GENERATE_MATCUT_EXECUTION_PLAN_MA = 34;
+  ENCRYPT_AES_PATH_MA = 35;
+  DECRYPT_AES_PATH_MA = 36;
+  DEVICES_ENUMERATE_START = 37;
+  DEVICES_ENUMERATE_STOP = 38;
+  DEVICES_ENUMERATE = 39;
+  DEVICES_OPEN_DEVICE = 40;
+  DEVICES_CLOSE_DEVICE = 41;
+  DEVICES_OPEN_DEVICE_STATUS = 42;
+  DEVICES_OPEN_DEVICE_RESET_BT_MODULE = 43;
+}
+
+enum PBInteractionStatus {
+  riError = 0;
+  riComplete = 1;
+  riStartSuccess = 2;
+  riCloseInteraction = 3;
+  riPing = 4;
+  riPingReply = 5;
+  riCloseInteractionSuccess = 6;
+  riLogMessage = 7;
+  riGetLogLevel = 8;
+  riSetLogLevel = 9;
+  riNoDeviceConnected = 101;
+  riMultipleDevicesConnected = 102;
+  riSingleDeviceConnected = 103;
+  riOpeningDevice = 104;
+  riDeviceOpenSuccess = 105;
+  riDeviceOpenFail = 106;
+  riDeviceCloseSuccess = 107;
+  riDeviceCloseFail = 108;
+  riSelectDevice = 109;
+  riWaitOnMatLoad = 110;
+  riMatLoaded = 111;
+  riMatUnloaded = 112;
+  riWaitOnMatUnload = 113;
+  riDialChanged = 114;
+  riWaitOnGo = 115;
+  riWaitOnGoOrPause = 116;
+  riGoPressed = 117;
+  riPausePressed = 118;
+  riFiducialSearching = 119;
+  riFiducialFound = 120;
+  riFiducialNotFound = 121;
+  riDevicePaused = 122;
+  riDeviceResumed = 123;
+  riWaitClear = 124;
+  riCartridgeChanged = 125;
+  riDeviceDataUpdated = 126;
+  riNeedRestartInteractionConfirmation = 129;
+  riSetRestartInteractionConfirmation = 130;
+  riWaitingOnMaterialSelected = 133;
+  riMaterialSelected = 134;
+  riSendToolArray = 135;
+  riToolInfoReceived = 136;
+  riDetectingTool = 137;
+  riGetUnitDeviceState = 138;
+  riSetUnitDeviceState = 139;
+  riGetRecording = 140;
+  riSetRecording = 141;
+  riExecuteCommand = 142;
+  riMatInMotion = 143;
+  riMatInMotionDevicePaused = 144;
+  riMatInMotionInvalidMatLength = 145;
+  riFlushCutDrawCommandDroppedNotice = 146;
+  riCommandFailedNotice = 147;
+  riSendLEDAnimationToMachine = 148;
+  riSpinningToolForCalibration = 149;
+  riAssociateBluetoothNamesWithMachineTypes = 150;
+  riUploadCalibrationDataToServer = 151;
+  riDeviceDisconnectedNotification = 152;
+  riInteractionClosedDueToStartingNewInteraction = 153;
+  riMachineReportingNonSuccessNotification = 154;
+  riSetCommandTimeout1x = 155;
+  riSetCommandTimeout2x = 156;
+  riSetCommandTimeout4x = 157;
+  riWaitForEndMoveProgress = 158;
+  riShouldTheBridgeCallActivateOnRootBeerClassDevice = 159;
+  riDoCallActivateOnRootBeerClassDevice = 160;
+  riDoNotCallActivateOnRootBeerClassDevice = 161;
+  riFiducialEdgeScanning = 162;
+  riFiducialEdgeScanned = 163;
+  riFiducialEdgeScanningFailed = 164;
+  riMatInMotionAligning = 165;
+  riMatInMotionSuccess = 166;
+  riMatInMotionAligningSuccess = 167;
+  riShouldTheBridgeWriteTemperatureOnRootBeerClassDevice = 168;
+  riWriteNewTemperatureOnRootBeerClassDevice = 169;
+  riDoNotWriteNewTemperatureOnRootBeerClassDevice = 170;
+  riWaitOnCorrectDeviceStateForLoad = 171;
+  riSetFeatureFlags = 172;
+  riSelfHeal = 173;
+  riToolInfoReceivedInvalidPressures = 174;
+  riConnectionSelfHealSuccess = 175;
+  riConnectionSelfHealFailure = 176;
+  riSetCommandTimeouts = 177;
+  riInvalidSerialDetected = 200;
+  riPTCC = 400;
+  riPTCCNeedFiducialData = 401;
+  riPTCCSetFiducialData = 402;
+  riPTCCTestCutComplete = 405;
+  riPTCCNeedTestCutResult = 406;
+  riPTCCSetTestCutResult = 407;
+  riPTCCCalibrationCutComplete = 410;
+  riPTCCNeedCalibrationCutResult = 411;
+  riPTCCSetCalibrationCutResult = 412;
+  riPTCCConfirmationCutComplete = 415;
+  riPTCCNeedConfirmationCutResult = 416;
+  riPTCCSetConfirmationCutResult = 417;
+  riPTCCNeedInteractionRestart = 418;
+  riPTCCNeedCommitData = 419;
+  riPTCCSetCommitData = 420;
+  riPTCCDataCommited = 421;
+  riPTCCSkipToConfirmationCut = 422;
+  riFWUP = 500;
+  riFWUPNeedUpdateOption = 501;
+  riFWUPSetUpdateOption = 502;
+  riFWUPDownloadingFirmware = 503;
+  riFWUPDownloadingFirmwareComplete = 504;
+  riFWUPRebootingToBootLoader = 505;
+  riFWUPRebootingToBootLoaderSuccess = 506;
+  riFWUPErasingFirmware = 507;
+  riFWUPErasingFirmwareSuccess = 508;
+  riFWUPUpdatingFirmware = 509;
+  riFWUPUpdatingFirmwareProgress = 510;
+  riFWUPUpdatingFirmwareSuccess = 511;
+  riFWUPErasingFirmwareProgress = 512;
+  riFWUPUpdatingBTModuleStart = 520;
+  riFWUPUpdatingBTModuleComplete = 521;
+  riFWUPRebootedToBootLoader = 522;
+  riFWUPReconnectedToDevice = 523;
+  riFWUPWaitingOnDownloadFirmware = 524;
+  riFWUPSetDownloadedFirmware = 525;
+  riFWUPPerformSilentPing = 526;
+  riFWUPHIDStatus = 527;
+  riFWUPEasyPressNeedUserToPutMachineInHIDMode = 528;
+  riMATCUT = 700;
+  riMATCUTNeedPathData = 701;
+  riMATCUTSetPathData = 703;
+  riMATCUTProcessingPathData = 704;
+  riMATCUTProcessingPathDataComplete = 705;
+  riMATCUTNeedAccessoryChange = 706;
+  riMATCUTAccessoryChanged = 707;
+  riMATCUTSetProgress = 710;
+  riMATCUTReportTool = 715;
+  riMATCUTReportToolAck = 716;
+  riMATCUTAbortCut = 717;
+  riMATCUTPresentCarriage = 718;
+  riMATCUTSimulateLoadButtonPressed = 719;
+  riMATCUTSimulateCricutButtonPressed = 720;
+  riMATCUTSimulatePauseButtonPressed = 721;
+  riMATCUTSetExecutionPlan = 722;
+  riMATCUTGetExecutionPlan = 723;
+  riMATCUTUseV1 = 724;
+  riMATCUTUseV2 = 725;
+  riMATCUTGettingDevicePressureSettings = 726;
+  riMATCUTCompleteSuccess = 727;
+  riMATCUTThetaBacklashProgress = 728;
+  riMATCUTPerformMakeAgainUnloadForNoMatMaterial = 729;
+  riMATCUTUnexpectedMatSizeDetected = 730;
+  riCLINK = 900;
+  riCLNKEntitle = 901;
+  riCLNKEntitleResult = 902;
+  riCLNKEncryptAndBase64ImageGroup = 903;
+  riSINGREQ = 1000;
+  riSINGREQProgress = 1001;
+  riSINGREQNotification = 1062;
+  riOPENDEVICEInteraction = 1200;
+  riOPENDEVICENeedFirmwareValuesSet = 1202;
+  riOPENDEVICEUpdatedFirmwareValues = 1203;
+  riOPENDEVICEGettingFirmwareValuesProgress = 1204;
+  riOPENDEVICEFirmwareUpdateNeeded = 1205;
+  riOPENDEVICEMachineRegistrationNeeded = 1206;
+  riOPENDEVICEGetAnalyticMachineSummary = 1207;
+  riOPENDEVICESetAnalyticMachineSummary = 1208;
+  riOPENDEVICEGetMaterialSettings = 1209;
+  riOPENDEVICESetMaterialSettings = 1210;
+  riOPENDEVICEEncryptionGetHelloWebRequest = 1211;
+  riOPENDEVICEEncryptionSetHelloWebResponse = 1212;
+  riOPENDEVICEEncryptionGetWebRequest = 1213;
+  riOPENDEVICEEncryptionSetWebResponse = 1214;
+  riOPENDEVICESystemReport = 1215;
+  riZTSInteraction = 1300;
+  riZTSInteractionDoHomeTheta = 1301;
+  riZTSInteractionDoHomeThetaResult = 1302;
+  riZTSInteraction360 = 1303;
+  riZTSInteractionRotateAndSpin = 1304;
+  riZTSInteractionReadThetaSingle = 1305;
+  riZTSInteractionReadThetaInfinite = 1306;
+  riZTSInteractionDoHomeThetaWithHomingData = 1307;
+  riZTSInteractionDoHomeThetaWithHomingDataResult = 1308;
+  riZTSInteractionStop = 1309;
+  riZTSScanVisualize = 1310;
+  riZTSScanRunScanTo = 1311;
+  riZTSScanScanValues = 1312;
+  riZTSScanSaveValues = 1313;
+  riZTSScanRunScanToProgress = 1314;
+  riZTSThetaBacklash = 1315;
+  riZTSThetaBacklashCommit = 1316;
+  riZTSDigiPotCommit = 1317;
+  riZTSDigiPotIncDec = 1318;
+  riZTSDigiPotThreshCommit = 1319;
+  riZTSDigiPotRead = 1320;
+  riZTSDigiPotWriteNoCommit = 1321;
+  riZTSDigiPotAutoTune = 1322;
+  riPARALLELOFFSET = 1400;
+  riPARALLELOFFSETRequestValue = 1401;
+  riPARALLELOFFSETSetUserValue = 1402;
+  riFORCEGAUGE = 1500;
+  riFORCEGAUGEGetAccessoryType = 1501;
+  riFORCEGAUGESetAccessoryType = 1502;
+  riFORCEGAUGEGetCOMPort = 1503;
+  riFORCEGAUGESetCOMPort = 1504;
+  riFORCEGAUGEGetMatType = 1505;
+  riFORCEGAUGESetMatType = 1506;
+  riFORCEGAUGEHistory = 1507;
+  riFORCEGAUGEGetSettings = 1508;
+  riFORCEGAUGEGetExecutionPlans = 1509;
+  riFORCEGAUGESetExecutionPlan = 1510;
+  riFORCEGAUGEHistoryIncremental = 1511;
+  riFORCEGAUGEWaitingForForceGaugeDeviceToBeConnected = 1512;
+  riFORCEGAUGEReadAllPorts = 1513;
+  riFORCEGAUGEWriteToMemory = 1514;
+  riBACKLASH = 1600;
+  riBACKLASHGetSetSettings = 1607;
+  riBACKLASHGetSetSaveSettings = 1608;
+  riFORCECURVE = 1700;
+  riFORCECURVEGetSetSettings = 1701;
+  riFORCECURVEReportResults = 1702;
+  riGEARRATIO = 1800;
+  riGEARRATIOExecuteCut = 1801;
+  riGEARRATIOCommitToFlash = 1802;
+  riGEARRATIOCommitToRam = 1803;
+  riDISCOVERPAIR = 1900;
+  riDISCOVERPAIRDiscover = 1901;
+  riDISCOVERPAIRPair = 1902;
+  riCDTTestPatterns = 2000;
+  riCDTFeedForward = 2001;
+  riCDTFeedReverse = 2002;
+  riCDTMoveZAxis = 2003;
+  riCDTExecuteTestPattern = 2004;
+  riCDTMoveToTest = 2005;
+  riCDTLineToTest = 2006;
+  riCDTPause = 2007;
+  riCDTResume = 2008;
+  riCDTAbort = 2009;
+  riAutoTune = 2100;
+  riAutoTuneInsertPaperOverSensor = 2101;
+  riAutoTuneRemovePaperFromSensor = 2102;
+  riAutoTuneReadSensorData = 2103;
+  riPenToBlade = 2200;
+  riPenToBladeResetToZero = 2201;
+  riPenToBladeDrawGrid = 2202;
+  riPenToBladeTestCut = 2203;
+  riPenToBladeSave = 2204;
+  riPenToBladeWriteBladeToPenMemory = 2205;
+  riThetaBias = 2300;
+  riThetaBiasExecute = 2301;
+  riThetaBiasVerify = 2302;
+  riThetaBiasSetAndCommit = 2303;
+  riThetaOffset = 2400;
+  riThetaOffsetReferenceLine = 2401;
+  riThetaOffsetHomePlunges = 2402;
+  riThetaOffsetSaveValues = 2403;
+  riThetaOffsetVerify = 2404;
+  riThetaOffsetCommit = 2405;
+  riThetaOffsetNext = 2406;
+  riAdjustPressureValues = 2500;
+  riAdjustPressureValuesCurrentPressures = 2501;
+  riAdjustPressureValuesUpdatePressure = 2502;
+  riProductionLineParallelOffsetCalibration = 2600;
+  riProductionLineParallelOffsetCalibrationExecute = 2601;
+  riProductionLineParallelOffsetCalibrationSetAndCommit = 2602;
+  riProductionLineParallelOffsetCalibrationVerify = 2603;
+  riCutSquaresToAdjustPressure = 2700;
+  riCutSquaresToAdjustPressureSettings = 2701;
+  riCutSquaresToAdjustPressureResult = 2702;
+  riCutSquaresToAdjustPressureProgress = 2703;
+  riCustomerTheta = 2800;
+  riCustomerThetaDoThetaBacklash = 2801;
+  riCustomerThetaDoDragKnifeReferenceLines = 2802;
+  riCustomerThetaDoRollingBladePlunges = 2803;
+  riCustomerThetaDoRollingBladeVerify = 2804;
+  riCustomerThetaCommit = 2805;
+  riCustomerThetaFullRun = 2806;
+  riCustomerThetaProgress = 2807;
+  riCustomerThetaNeedReferenceCutMaterialSettings = 2808;
+  riCustomerThetaNeedPlungeMaterialSettings = 2809;
+  riCleaning = 2900;
+  riCleaningStop = 2901;
+  riCleaningConnecting = 2902;
+  riCleaningReady = 2903;
+  riCleaningNormalStart = 2910;
+  riCleaningNormalIdle = 2911;
+  riCleaningNormalActive = 2912;
+  riCleaningDeepStart = 2920;
+  riCleaningDeepIdle = 2921;
+  riCleaningDeepActive = 2922;
+  riRailCleaning = 3000;
+  riRailCleaningWaitingToPrepare = 3001;
+  riRailCleaningPrepare = 3002;
+  riRailCleaningPreparingComplete = 3003;
+  riRailCleaningMakeReady = 3004;
+  riRailCleaningReady = 3005;
+  riRailCleaningActive = 3006;
+  riRailCleaningDone = 3007;
+  riPtcTests = 4000;
+  riPtcTestsReady = 4001;
+  riPtcTestsLoadMat = 4002;
+  riPtcTestsMatReady = 4003;
+  riPtcTestsFidScan = 4004;
+  riPtcTestsScaling = 4005;
+  riPtcTestsRotation = 4006;
+  riPtcTestsTransformMat = 4007;
+  riPtcTestsResultsReady = 4008;
+  riPtcTestsDone = 4009;
+  riPtcTestsConsistency = 4010;
+  riPTBC = 5000;
+  riPTBCReady = 5001;
+  riPTBCDrawLines = 5002;
+  riPTBCCutLines = 5003;
+  riPTBCNeedResults = 5004;
+  riPTBCHaveResults = 5005;
+  riPTBCConfirmationCutComplete = 5006;
+  riPTBCNeedConfirmationCutResults = 5007;
+  riPTBCHaveConfirmationCutResults = 5008;
+  riCPRAvailable = 6000;
+  riCPREngage = 6001;
+  riCPRResult = 6002;
+}
+
+enum PBMatMode {
+  MAT_MODE_NORMAL_MAT_DRAFT = -1; // negative value
+  MAT_MODE_NORMAL_MAT = 0;
+  MAT_MODE_MAT_LESS = 1;
+  MAT_MODE_CARD_MAT = 2;
+}
+
+enum PBDeviceButton {
+  DB_NONE = 0;
+  DB_PAUSE = 1;
+  DB_GO = 2;
+  DB_MAT = 4;
+  DB_POWER = 8;
+}
+
+enum PBDeviceLEDState {
+  DLEDS_OFF = 0;
+  DLEDS_ON = 1;
+  DLEDS_FLASH = 2;
+  DLEDS_CURRENT = 255;
+}
+
+enum PBDrawVectorType {
+  DVT_LINE_TO = 0;
+  DVT_CURVE_TO = 1;
+  DVT_MOVE_TO = 2;
+  DVT_LINE_IN = 3;
+  DVT_LINE_OUT = 4;
+  DVT_CURVE_IN = 5;
+  DVT_CURVE_OUT = 6;
+  DVT_CHECK_SUM = 7;
+  DVT_NONE = 8;
+  DVT_END_PATH = 9;
+}
+
+enum PBScanType {
+  ST_FIDUCIAL_SENSOR = 0;
+  ST_MAT_SENSOR = 1;
+}
+
+enum PBMatloadOptions {
+  MLO_ONLY_MATALIGN = 0;
+  MLO_ONLY_DETECT = 1;
+  MLO_BOTH = 2;
+}
+
+enum PBVectorToMachineSorting {
+  VTMS_DEFAULT = 0;
+  VTMS_NONE = 1;
+  VTMS_Y_THEN_X_ASC = 2;
+  VTMS_Y_THEN_X_DSC = 3;
+  VTMS_X_THEN_Y_ASC = 4;
+  VTMS_X_THEN_Y_DSC = 5;
+  VTMS_KEEP_ARTIST_ORDER = 6;
+  VTMS_CSI_Y_INCREASING = 7;
+  VTMS_CSI_Y_DECREASING = 8;
+  VTMS_PARTITIONED_NEAREST_NEIGHBOR = 9;
+  VTMS_RECURSIVE_MST_TSP = 10;
+}
+
+enum PBUnitDevicesState {
+  UDS_DISABLE = 0;
+  UDS_ENABLE = 1;
+  UDS_RECORD = 2;
+  UDS_ENABLE_ONLY_UNIT_DEVICES = 3;
+}
+
+enum PBBridgeApiError {
+  BRIDGE_CLOSED_CONNECTION_DUE_TO_UNABLE_TO_COMMUNICATE = -1; // negative value
+  API_SUCCESS = 0;
+  API_ERROR = 1;
+  PCCUT_INIT_ERROR = 2;
+  RANDOM_NUMBER_ERROR = 3;
+  XY_INVALID_MOTOR_AXIS = 6;
+  XY_INVALID_VEL = 7;
+  XY_INVALID_VEL_JUMP = 8;
+  XY_INVALID_ACCEL = 9;
+  XY_MOTION_IN_PROGRESS_ERROR = 10;
+  XY_MOTION_IN_BUFFER_ERROR = 11;
+  XY_MOTION_TIMEOUT = 12;
+  XY_MOTION_MOVE_RELATIVE_FAILURE = 13;
+  XY_PATH_FULL = 14;
+  XY_PATH_EMPTY = 15;
+  XY_PATH_LOCKOUT = 16;
+  XY_PATH_ERROR = 17;
+  XY_MAT_LOADING_INVALID_TOP_MARGIN = 18;
+  TIMER_INTERVAL_RANGE_ERROR = 20;
+  TIMER_CALLBACK_ERROR = 21;
+  QDEC_BUSY = 32;
+  DRAW_FIFO_FULL = 33;
+  DRAW_FIFO_EMPTY = 34;
+  CURVE_STACK_OVERFLOW = 36;
+  CURVE_STACK_EMPTY = 37;
+  PERSISTENT_PROG_MEM_VIOLATE = 38;
+  PERSISTENT_NOT_WRITABLE = 39;
+  PERSISTENT_INVALID_INDEX = 41;
+  PERSISTENT_MEMORY_OVERFLOW = 42;
+  PERSISTENT_MEMORY_CONSTRUCT_ERROR = 43;
+  SCANTO_SCAN_LENGTH_EXCEED_MAX_SCAN_LENGTH = 45;
+  SCANTO_SCAN_LENGTH_BELOW_MIN_STEP_LENGTH = 46;
+  SCANTO_SCAN_FUNCTION_NOT_REGISTERED_TO_SERVOPATH = 47;
+  SENSOR_HAL_BUSY = 50;
+  XYMOTION_FAILED_X_ERROR_LIM = 53;
+  XYMOTION_FAILED_Y_ERROR_LIM = 54;
+  XYMOTION_FAILED_ENCODER_FAILURE = 55;
+  XYMOTION_FAILED_TIMEOUT = 56;
+  XYMOTION_FAILED_REFERENCE_PROFILE_ERROR = 57;
+  XYMOTION_FAILED_MAT_NOT_DETECTED = 58;
+  INCOMING_CMD_DROPPED = 60;
+  CRC_ERROR_DURING_DECRYPT = 61;
+  XY_INTR_OUT_OF_TOP_RANGE = 62;
+  XY_INTR_OUT_OF_BOTTOM_RANGE = 63;
+  XY_PATH_ERROR_DIV_BY_ZERO = 64;
+  XY_PATH_SLEW_VEL_ZERO = 65;
+  XY_MOTION_TIMEOUT_EQ_0 = 66;
+  INCOMING_CMD_DROPPED_TIMEOUT = 68;
+  UNKNOWN_COMMAND = 70;
+  NO_AES_HANDSHAKE = 71;
+  UNKNOWN_ENCRYPTION_REQUIREMENT = 72;
+  SIZE_MISMATCH = 73;
+  DECRYPT_SIZE_ERROR = 75;
+  ZERO_LENGTH_MSG = 76;
+  BT_UART_FRAME_ERROR = 77;
+  BT_UART_OVERFLOW = 79;
+  PREDECRYPT_SIZE_MISMATCH = 80;
+  SCANTO_INVALID_NUM_EDGES = 82;
+  SCANTO_MACHINE_IN_MOTION = 83;
+  XYMOTION_FAILED_Z_ERROR_LIM = 84;
+  XYMOTION_FAILED_T_ERROR_LIM = 85;
+  API_NEGATIVE_TIME_CALC = 86;
+  PM_FAILED_TO_WRITE_FLASH = 94;
+  THETA_HOMING_ERROR = 95;
+  THETA_HOMING_ERROR_HOME_FEATURE = 97;
+  XY_PATH_EMPTY_PHASE_ENCOUNTERED = 98;
+  THETA_HOMING_ERROR_CARRIAGE_POSITION = 99;
+  PERSIST_VECTOR_READ_OVERRUN = 100;
+  XYMOTION_FAILED_MAT_ALIGN = 101;
+  XYMOTION_FAILED_X_WRONG_DIR = 102;
+  XYMOTION_FAILED_Y_WRONG_DIR = 103;
+  XYMOTION_FAILED_Z_WRONG_DIR = 104;
+  XYMOTION_FAILED_T_WRONG_DIR = 105;
+  XYMOTION_FAILED_X_NO_MOTION = 106;
+  XYMOTION_FAILED_Y_NO_MOTION = 107;
+  XYMOTION_FAILED_Z_NO_MOTION = 108;
+  XYMOTION_FAILED_T_NO_MOTION = 109;
+  UNEXPECTED_ENDOFMATERIAL = 110;
+  CHECK_SUM_FAIL = 111;
+  CUT_SESSION_IN_PROGRESS = 112;
+  EOM_MAX_UNEXPECTED_ENDOFMATERIAL = 113;
+  EOM_MIN_UNEXPECTED_ENDOFMATERIAL = 114;
+  CPR_SUBSEGMENT_OVERFLOW = 115;
+  MAT_ALIGN_UNEXPECTED_END_OF_MATERIAL = 116;
+  INCOMING_CMD_DROPPED_MATERIAL_NOT_MEASURED = 117;
+  EEPROM_NOT_READY = 118;
+  EEPROM_READ_ERROR = 119;
+  EEPROM_WRITE_ERROR = 120;
+  EEPROM_VERIFY_FAILED = 121;
+  EEPROM_ADDR_ALIGN_FAILED = 122;
+  EEPROM_BOR_OCCURRED = 123;
+  EEPROM_ERROR_UNKNOWN = 124;
+  INCOMING_CMDTYPE_UNRECOGNIZED = 125;
+  XY_PATH_TIME_MISMATCH_ERROR = 126;
+  XY_PATH_INVALID_RAMPED_MOVE_PARAMS = 127;
+  XY_PATH_INVALID_CONST_VEL_MOVE_PARAMS = 128;
+  XY_PATH_NEGATIVE_ACCEL_TIME = 129;
+  XY_PATH_NEGATIVE_SLEW_TIME = 130;
+  THETA_AUTOTUNE_FAIL = 131;
+  COLOR_SENSOR_WRITE_FAILED = 132;
+  COLOR_SENSOR_READ_FAILED = 133;
+  DIGIPOT_WRITE_FAILED = 134;
+  DIGIPOT_READ_FAILED = 135;
+  EXTERNAL_MEMORY_INIT_FAILED = 136;
+  FFC_CABLE_DISCONNECTED = 137;
+  COLOR_SENSOR_NOT_INITIALIZED = 138;
+  POWER_ON_EJECT_FAILED = 139;
+  INVALID_OOB_VALUE_ON_INITIALIZATION = 140;
+  INVALID_WRITE_TO_OOB_RAM = 141;
+  INVALID_WRITE_TO_OOB_EEPROM = 142;
+  OOB_RESET_PERSISTENT_MEMORY_MISMATCH = 143;
+  EEPROM_WRITE_FAILED_INVALID_OOB = 144;
+  CARRIAGE_HOMING_ERROR = 145;
+  INVALID_SIZE_BYTES = 146;
+  SIZE_BYTES_TIMEOUT = 147;
+  TANGENT_VECTOR_ALL_ZEROS = 148;
+  SEGMENT_DISTANCES_ALL_ZERO = 149;
+  VECTOR_PROJECTION_ERROR = 150;
+  SPLINE_PATH_NEGATIVE_SEGMENT_TIME = 151;
+  SPLINE_PATH_NO_PLANNABLE_SEGMENTS = 152;
+  SPLINE_PATH_EXECUTING_UNPLANNED_PATH = 153;
+  SPLINE_PATH_BUFFER_OVERFLOW = 154;
+  SPLINE_PATH_INVALID_VELOCITY_PLAN = 155;
+  SPLINE_PATH_ENTRY_NEGATIVE_COEFFICIENTS = 156;
+  SPLINE_PATH_ENTRY_ZERO_COEFFICIENTS = 157;
+  SPLINE_PATH_CONSTRUCTION_INDEX_ERROR = 158;
+  SPLINE_PATH_CONSTRUCTION_VEL_PLAN_FAILED = 159;
+  RES_ACC_CON_NEED_TWO_NONZERO_ACCS = 160;
+  RES_ACC_CON_NO_ACC_VIOLATION = 161;
+  RES_ACC_CON_ZERO_DETERMINANT = 162;
+  RES_ACC_CON_INVALID_SCALE = 163;
+  VEL_PLAN_PATH_NOT_INITIALIZED = 164;
+  VEL_PLAN_NTOPLAN_LOGIC_ERROR = 165;
+  VEL_PLAN_INCOMPLETE = 166;
+  VEL_PLAN_INVALID_PLANNER_INDEX = 167;
+  VEL_PLAN_MISSED_ACC_VIOLATION = 168;
+  VEL_PLAN_ZERO_LONG_AXIS_DIST = 169;
+  VEL_PLAN_SEGMENTS_ALREADY_PLANNED = 170;
+  VEL_PLAN_VELS_OPPOSING_DISPLACEMENT = 171;
+  VEL_PLAN_NEGATIVE_AXIS_LIMITS = 172;
+  CRITICAL_SECTION_INT_STACK_OVERFLOW = 173;
+  CRITICAL_SECTION_INT_STACK_POP_FAIL = 174;
+  X_MOTOR_DRIVER_FAULT = 175;
+  Y_MOTOR_DRIVER_FAULT = 176;
+  PAUSE_INVALID_TIME_UPDATE = 177;
+  PAUSE_INVALID_SHIFT = 178;
+  PAUSE_OVERRIDE_VALID_DATA_IN_SHIFT = 179;
+  PREVIOUS_PAUSE_NOT_RESOLVED = 180;
+  PAUSE_INSUFFICIENT_ROOM_FOR_RESUME = 181;
+  INVALID_VEL_PLAN_FOR_SEGMENTS_TO_PAUSE = 182;
+  PLANNED_CHAIN_END_AT_NON_ZERO_VEL = 183;
+  DECELERATE_VEL_PLAN_INVALID = 184;
+  INVALID_INJECT_Z_MOVES = 185;
+  INSUFFICIENT_ROOM_IN_PATH_FOR_RAISE = 186;
+  OVERWRITE_VALID_PATH_WITH_Z_MOVE = 187;
+  XY_PATH_SUBSEGMENT_EXCLUDED = 188;
+  XYMOTION_FAILED_MAT_EDGE_NOT_DETECTED = 189;
+  RAMPED_ACCEL_FINAL_POS_MISCALC = 190;
+  XY_INVALID_CUT_JERK = 191;
+  XY_INVALID_MOVE_JERK = 192;
+  INVALID_TARGET_VEL_FOR_MOVETO_DECEL = 193;
+  BT_PARAM_FACTORY_RESET = 194;
+  DIVIDE_BY_ZERO_IN_FORCE_LOOKUP = 195;
+  VEL_PLAN_RECOVERY_FAILED = 196;
+  VEL_PLAN_DECEL_OVER_INVALID_SEGMENTS = 197;
+  MANUFACTURING_MODE_ERROR = 198;
+  COOLANT_OVERTEMP_ERROR = 199;
+  INTERLOCK_TRIP_FLAME = 200;
+  INTERLOCK_TRIP_LID_OPEN = 201;
+  INTERLOCK_TRIP_MAINT_DOOR_OPEN = 202;
+  INTERLOCK_TRIP_AIR_PUMP_HARD = 203;
+  INTERLOCK_TRIP_AIR_PUMP_FIRM = 204;
+  INTERLOCK_TRIP_AIR_FLOW = 205;
+  INTERLOCK_TRIP_WATER_FLOW = 206;
+  INTERLOCK_TRIP_EFAN_CURRENT = 207;
+  INTERLOCK_TRIP_FFAN_CURRENT = 208;
+  INTERLOCK_TRIP_LASER_CURRENT = 209;
+  INTERLOCK_TRIP_COMM_LOST = 210;
+  INTERLOCK_TRIP_EFAN_RPM = 211;
+  INTERLOCK_TRIP_FFAN_RPM = 212;
+  INTERLOCK_TRIP_WATER_TEMP = 213;
+  INTERLOCK_TRIP_DIODE_TEMP = 214;
+  INTERLOCK_TRIP_HEATCAP_TEMP = 215;
+  INTERLOCK_TRIP_MAIN_FET_TEMP = 216;
+  INTERLOCK_TRIP_VOC = 217;
+  INTERLOCK_TRIP_LENS_TRAY_OPEN = 218;
+  BT_UART_RX_TIMEOUT = 219;
+  CONSTRAINED_REGION_PARAM_ERROR = 220;
+  COMPLEX_MOVE_FINAL_POS_MISCALC = 221;
+  X_VELOCITY_REQUEST_EXCEEDED_MAX = 222;
+  Y_VELOCITY_REQUEST_EXCEEDED_MAX = 223;
+  Z_VELOCITY_REQUEST_EXCEEDED_MAX = 224;
+  X_ACCEL_REQUEST_EXCEEDED_MAX = 225;
+  Y_ACCEL_REQUEST_EXCEEDED_MAX = 226;
+  Z_ACCEL_REQUEST_EXCEEDED_MAX = 227;
+  INTERLOCK_TRIP_USER_PAUSE_REQUEST = 228;
+  INTERLOCK_TRIP_USER_PAUSE_BUTTON = 229;
+  INCOMING_CMD_UNSUPPORTED_PARAM = 230;
+  BLOCKING_MOVE_TO_FAILED = 231;
+  UNDEFINED_ERROR = 232;
+  INVALID_WRITE_TO_HW_REV_BITS = 233;
+  INVALID_READ_OF_HW_REV_BITS = 234;
+  INVALID_TEMPERATURE_CALIBRATION = 235;
+  BT_MODULE_NOT_RESPONDING = 236;
+  BT_MODULE_MAC_BT_MISMATCH = 237;
+  BT_MODULE_FLOW_CONTROL_ERROR = 238;
+  LAST___DEFINED___ERROR = 239;
+  API_ERROR19 = 240;
+  API_ERROR20 = 241;
+  API_ERROR21 = 242;
+  API_ERROR22 = 243;
+  API_ERROR23 = 244;
+  API_ERROR24 = 245;
+  API_ERROR25 = 246;
+  API_ERROR26 = 247;
+  API_ERROR27 = 248;
+  API_ERROR28 = 249;
+  API_ERROR29 = 250;
+  API_ERROR30 = 251;
+  API_ERROR31 = 252;
+  API_ERROR32 = 253;
+  API_ERROR33 = 254;
+  FINAL_ERROR_CODE = 255;
+}
+
+enum PBBridgeError {
+  kUnsupportedWhenInteractionRunning = -62; // negative value
+  kNoDeviceSpecified = -61; // negative value
+  kOtherDeviceConnected = -60; // negative value
+  kInvalidMaterialToolSettings = -59; // negative value
+  kInvalidPathDataEmptyPath = -58; // negative value
+  kInvalidPathDataInvalidCharacter = -57; // negative value
+  kInvalidPathDataMissingFiducial = -56; // negative value
+  kInvalidStartInteractionStatus = -55; // negative value
+  kInteractionFailedToClose = -54; // negative value
+  kCutMachineSendingNacksForOverNSeconds = -53; // negative value
+  kCutAborted = -50; // negative value
+  kInvalidMatSize = -49; // negative value
+  kNoMaterialSettingsAvailable = -48; // negative value
+  kFirmwareValuesNotSet = -47; // negative value
+  kRecoverableError = -46; // negative value
+  kCriticalError = -45; // negative value
+  kMotorError = -44; // negative value
+  kInteractionAbandoned = -42; // negative value
+  kUnableToReadData = -39; // negative value
+  kUnableToWriteData = -38; // negative value
+  kConnectionNotSupported = -35; // negative value
+  kToolInfoMissingForArtType = -34; // negative value
+  kInvalidMaterialSetting = -33; // negative value
+  kPrimaryUserRequired = -29; // negative value
+  kInvalidFirmware = -25; // negative value
+  kMatExpected = -23; // negative value
+  kUserCanceled = -22; // negative value
+  kInvalidJSON = -21; // negative value
+  kInvalidHTTP = -20; // negative value
+  kDeviceTimeout = -18; // negative value
+  kInvalidCRC = -15; // negative value
+  kUnableToEncrypt = -14; // negative value
+  kCutError = -13; // negative value
+  kInvalidData = -12; // negative value
+  kUnableToAuthenticateDevice = -11; // negative value
+  kDeviceNotOpen = -10; // negative value
+  kInvalidCommand = -8; // negative value
+  kUnableToDecrypt = -5; // negative value
+  kUnableToFindDevice = -4; // negative value
+  kDeviceInUse = -3; // negative value
+  kNotSupported = -2; // negative value
+  kUnknownError = 0;
+  kSuccess = 1;
+  kDevicePaused = 2;
+  kNoFiducials = 3;
+  kPartialSuccess = 4;
+}
+
+enum PBSeverity {
+  BENIGN_RES = 0;
+  SOFT_RES = 1;
+  RECOVERABLE_RES = 2;
+  CRITICAL_RES = 3;
+}
+
+enum PBLogLevel {
+  ERROR_LOGLEVEL = 0;
+  WARNING_LOGLEVEL = 1;
+  INFO_LOGLEVEL = 2;
+  DEBUG_LOGLEVEL = 3;
+  TRACE_LOGLEVEL = 4;
+  VERBOSE_LOGLEVEL = 5;
+}
+
+enum PBSensorType {
+  PRINT_SENSOR_TYPE = 0;
+  MAT_FRONT_TYPE = 1;
+  MAT_REAR_TYPE = 2;
+  MAT_LEFT_TYPE = 3;
+  MAT_RIGHT_TYPE = 4;
+  THETA_HOME_TYPE = 5;
+  EDGE_GUIDE_LEFT = 6;
+  EDGE_GUIDE_RIGHT = 7;
+  EDGE_GUIDE_MID = 8;
+  PINCH_SENSOR_TYPE = 9;
+  FLAG_SENSOR_TYPE = 10;
+  MAT_STOP_TYPE = 11;
+  MAT_SUPPORT_TYPE = 12;
+}
+
+enum PBPathToPointsExportAlgorithm {
+  PTP_DEFAULT_RULES = 0;
+  PTP_FORCE_USE_CURVES = 1;
+  PTP_FORCE_USE_DRAGKNIFE_OFFSET = 2;
+  PTP_FORCE_NO_OFFSET_NO_CURVES = 3;
+  PTP_FORCE_USE_DRAGKNIFE_OFFSET_BEZIER = 4;
+  PTP_FORCE_USE_DRAGKNIFE_ZERO_OFFSET = 5;
+}
+
+enum PBForceAccessoryType {
+  LOW_CUT_FAT = 0;
+  HIGH_CUT_FAT = 1;
+  LOW_ACC_FAT = 2;
+  NONE_FAT = 3;
+  LOW_CUT_MATLESS_FAT = 4;
+  LOW_ACC_MATLESS_FAT = 5;
+}
+
+enum PBForceMatType {
+  NONE_FMT = 0;
+  SINGLE_FMT = 1;
+  DOUBLE_FMT = 2;
+  TRIPLE_FMT = 3;
+  HALF_MM_SHIM_FMT = 4;
+}
+
+enum PBForceGaugeVendorType {
+  UNKNOWN_FGDT = 0;
+  INTRETECH_FGDT = 1;
+  UNIQUE_FGDT = 2;
+  MOCK_FGDT = 3;
+}
+
+enum PBBluetoothVendor {
+  UNKNOWN_BTV = 0;
+  ONE_BTV = 1;
+  TWO_BTV = 2;
+  THREE_BTV = 3;
+  FOUR_BTV = 4;
+  FIVE_BTV = 5;
+  SIX_BTV = 6;
+  SEVEN_BTV = 7;
+  EIGHT_BTV = 8;
+  NINE_BTV = 9;
+  A_BTV = 10;
+  B_BTV = 11;
+  C_BTV = 12;
+  D_BTV = 13;
+  E_BTV = 14;
+  F_BTV = 15;
+}
+
+enum PBThetaBiasMode {
+  T_BIAS_1 = 0;
+  T_BIAS_2 = 1;
+  T_BIAS_3 = 2;
+  CCW = 3;
+}
+
+enum PBThetaBiasRotate {
+  DEFAULT_TBR = 0;
+  NONE_TBR = 1;
+  ALWAYS_BOTTOM_TBR = 2;
+  ALTERNATE_TBR = 3;
+}
+
+enum PBBacklashCalibrationType {
+  NONE_BLT = 0;
+  CUT_BLT = 1;
+  DRAW_BLT = 2;
+  CUT_DRAW_BLT = 4;
+}
+
+enum PBBladeAngleResetConfig {
+  BAR_DEFAULT_RULES = 0;
+  BAR_RESET_ORIENTATION = 1;
+  BAR_FORCE_BLADE_ANGLE_TO_PARAM = 2;
+  BAR_HONOR_START_LOCATION = 3;
+}
+
+enum PBMaterialMeasureMode {
+  DEFAULT_MMM = 0;
+  SINGLE_MMM = 1;
+  JUST_IN_TIME_FW_MMM = 2;
+  JUST_IN_TIME_SW_MMM = 3;
+}
+
+enum PBCDTTestPatterns {
+  CDT_TEST_PLATINUM_SCHOOLBOOK_R = 0;
+  CDT_TEST_RECTANGLE_TOP = 1;
+  CDT_TEST_RECTANGLE_LEFT = 2;
+  CDT_TEST_SQUARE_TOP_CUT_RIGHT = 3;
+  CDT_TEST_SQUARE_TOP_CUT_LEFT = 4;
+  CDT_TEST_SQUARE_TOP_CUT_UP = 5;
+  CDT_TEST_SQUARE_TOP_CUT_DOWN = 6;
+  CDT_TEST_DIAGONALS = 7;
+  CDT_TEST_KEPLER_CIRCLE_LEFT_CCWW = 8;
+  CDT_TEST_KEPLER_CIRCLE_TOP_CCWW = 9;
+  CDT_TEST_MOVE_TO = 10;
+  CDT_TEST_LINE_TO = 11;
+  CDT_TEST_SIGMA_TEST_THETA = 12;
+  CDT_TEST_SIGMA_TEST_ZB = 13;
+  CDT_TEST_KEPLER_CIRCLE_LEFT_CW = 14;
+  CDT_TEST_KEPLER_CIRCLE_TOP_CW = 15;
+  CDT_TEST_KEPLER_CIRCLE_RIGHT_CCWW = 16;
+  CDT_TEST_KEPLER_CIRCLE_RIGHT_CW = 17;
+  CDT_TEST_KEPLER_CIRCLE_BOTTOM_CCWW = 18;
+  CDT_TEST_KEPLER_CIRCLE_BOTTOM_CW = 19;
+  CDT_TEST_DROP_HOLD_RAISE = 20;
+}
+
+enum PBFeatureFlag {
+  DEFAULT_FF = 0;
+  KATANA_FF = 1;
+  PTCC_ALLOW_UNLOAD_FF = 2;
+  MATCUT_LEGACY_EOC_PAUSE = 3;
+  MATCUT_LEGACY_MRF_CPR_ENABLED = 4;
+  IOS_DISABLE_ARTIFICIAL_MTU = 5;
+  DISABLE_FORCE_MARS_PTCC = 6;
+  DISABLE_MARS_MATERIAL_DESELECT_AUTOFEED_FIX = 7;
+  DOUBLE_SCAN_FIDUCIAL = 8;
+  BLADE_OFFSET_FIX = 9;
+  CONFIGURE_BT_AUTO_PAIR = 10;
+  PTC_BILINEAR_ALGORITHM = 11;
+  PTC_FIDUCIAL_SCAN_UPDATES = 12;
+  SLG_REPORT_PATH_TOOL_MATERIAL_ERRORS = 13;
+  PTC_FIDUCIAL_SCAN_OFFSETS = 14;
+  SKIP_PRESSURE_TABLE_READ_WHEN_POSSIBLE = 15;
+  ALLOW_PATH_REVERSING_WITH_PARALLEL_OFFSET = 16;
+  DISABLE_MATCUT_GRACEFUL_CLEANUP = 17;
+  BLADE_OFFSET_DISABLE_BETTER_OUT_ANGLE = 18;
+  DEVICE_INITIAL_CONNECTION_DISABLE_SILENT_RETRIES = 19;
+  PTC_BILINEAR_CALIBRATION = 20;
+  PTCC_PMEM_SCALE_VALUE = 21;
+  SUPPRESS_LOAD_NO_MATERIAL_CRITICAL_ERROR = 22;
+  MATCUT_DISABLE_CPR_PROGRESS_PAYLOAD = 23;
+  CONNECTION_SUPPORT_BLE_NAMES = 24;
+  DISABLE_MATCUT_TOOLCHANGE_PAUSE_FIX = 25;
+  PTC_FIDUCIAL_SCAN_REV2 = 26;
+  REPORT_DEVICE_CONNECTION_NON_CRITICAL_ERRORS = 27;
+  ENABLE_RN4678_INACTIVITY_RESET = 28;
+  CPR_UPDATE_REV_1 = 29;
+  CONNECTION_PREVENT_CUT_SESSION_INTERRUPT = 30;
+  FW_UPDATE_CDIO_FIXED_HID_TIMEOUT = 31;
+  ENABLE_CPR_V3 = 32;
+  DISABLE_PATH_IMPLICIT_MOVETO_FIX = 33;
+  ENABLE_BRIDGE_LOG_FILES = 34;
+  ALLOW_DEVICE_ENUMERATION_DATA_RACES = 35;
+  ENABLE_NEW_ENCRYPTION_UTIL = 36;
+  USE_FW_UPDATE_V2 = 37;
+  ENABLE_SHORTER_TIMEOUTS = 38;
+}
+
+enum PBWebRequestMethod {
+  HTTP_POST_WRM = 0;
+  HTTP_GET_WRM = 1;
+  HTTP_DELETE_WRM = 3;
+  HTTP_PUT_WRM = 4;
+}
+
+enum PBSVGCommand {
+  INVALID_SVGC = -1; // negative value
+  EMPTY_SVGC = 0;
+  M_SVGC = 1;
+  C_SVGC = 2;
+  H_SVGC = 3;
+  V_SVGC = 4;
+  L_SVGC = 5;
+  Z_SVGC = 6;
+}
+
+enum PBVectorFillType {
+  NONE_VFT = 0;
+  LINES_VFT = 1;
+  CONCENTRIC_VFT = 2;
+  PARTICLE_VFT = 3;
+  PATTERN_VFT = 4;
+  WAVES_VFT = 5;
+}
+
+enum PBVectorFillWaveType {
+  NONE_VFWT = 0;
+  SINE_VFWT = 1;
+  SQUARE_VFWT = 2;
+  TRIANGLE_VFWT = 3;
+}
+
+enum PBPressureTable {
+  PT_RESERVED1 = 0;
+  PT_RESERVED2 = 1;
+  PT_RESERVED3 = 2;
+  PT_RESERVED4 = 3;
+  PT_RESERVED5 = 4;
+}
+
+enum PBPressureSelect {
+  PS_NONE = 0;
+  PS_USE_MACHINE = 1;
+  PS_DO_NOT_USE_MACHINE = 2;
+}
+
+enum PBMeasureTwice {
+  DEFAULT_DO_NOT_MEASURE_TWICE = 0;
+  TAKE_HIGHER_GRAM = 1;
+  TAKE_LOWER_GRAM = 2;
+}
+
+enum PBButton {
+  POWER_BUTTON_B = 0;
+  LOAD_BUTTON_B = 1;
+  GO_BUTTON_B = 2;
+  PAUSE_BUTTON_B = 3;
+}
+
+enum PBPairingLimitMode {
+  all = 0;
+  device_type = 1;
+}
+
+enum PBFiducialVerificationError {
+  no_error = 0;
+  scale_error = 1;
+  ratio_error = 2;
+  width_error = 3;
+  height_error = 4;
+  tl_corner_error = 5;
+  tr_corner_error = 6;
+  bl_corner_error = 7;
+  br_corner_error = 8;
+  tl_angle_error = 9;
+  tr_angle_error = 10;
+  bl_angle_error = 11;
+  br_angle_error = 12;
+}
+
+enum PBAuthorizationType {
+  authorization_unknown = 0;
+  unauthorized = 1;
+  authorized = 2;
+}
+
+enum PBBladeAlignOptions {
+  BLO_DEFAULT = 0;
+  BLO_FIRMWARE_ALIGN = 1;
+  BLO_SOFTWARE_ALIGN = 2;
+}
+
+enum PBBladeDetectOptions {
+  BDO_DEFAULT = 0;
+  BDO_IGNORE = 1;
+  BDO_SKIP = 2;
+}
+
+enum PBForceCurveActionType {
+  STANDARD_FCA = 0;
+  VERIFY_PRESSURE_TABLE_FCA = 1;
+  MEASURE_PRESSURES_AT_POSITIONS_FCA = 2;
+}
+
+enum PBGramType {
+  HMM_SINGLE = 0;
+  HMM_DOUBLE = 1;
+  HMM_TRIPLE = 2;
+  HMM_FOUR = 3;
+  HMM_FIVE = 4;
+  HMM_SIX = 5;
+  HMM_SEVEN = 6;
+  HMM_EIGHT = 7;
+}
+
+enum PBMachineClass {
+  MC_EXPLORER = 0;
+  MC_MAKER = 1;
+  MC_CUPID = 2;
+  MC_MORPHEUS = 3;
+  MC_EASY_PRESS = 4;
+  MC_CART_ADAPTER = 5;
+}
+
+enum PBStateType {
+  state_unknown = 0;
+  state_disabled = 1;
+  state_enabled = 2;
+}
+

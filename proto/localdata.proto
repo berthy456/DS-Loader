@@ -1,0 +1,506 @@
+// NativeLocalData messages: the local-data plugin (canvas/file/image store).
+// Family-agnostic; included for completeness.
+//
+// Reconstructed from the generated protobuf JS of Design Space's app.asar (main.js).
+syntax = "proto3";
+
+package NativeLocalData;
+
+// PBCanvasDetailsFileData — NativeLocalData (main.js)
+message PBCanvasDetailsFileData {
+  bytes canvasDetails = 1;
+  uint32 canvasJsonFileSize = 2;
+  string previewImageUrl = 3;
+}
+
+
+// PBCanvasIDToEntityIDsData — NativeLocalData (main.js)
+message PBCanvasIDToEntityIDsData {
+  int64 canvasId = 1;
+  repeated uint32 entityIds = 2;
+}
+
+
+// PBCanvasImageData — NativeLocalData (main.js)
+message PBCanvasImageData {
+  uint32 imageId = 1;
+  bytes imageData = 2;
+  bytes imageDetails = 3;
+  bytes imagePreview = 4;
+  string imagePreviewUrl = 5;
+  bool isPattern = 6;
+  repeated PBFileLD bitmapData = 7;
+  uint32 entityId = 8;
+}
+
+
+// PBEntitlementData — NativeLocalData (main.js)
+message PBEntitlementData {
+  uint32 entitlementId = 1;
+  uint32 entitlementExpirationDate = 2;
+  bool isEntitled = 3;
+}
+
+
+// PBEntityIDToCanvasesData — NativeLocalData (main.js)
+message PBEntityIDToCanvasesData {
+  uint32 entityId = 1;
+  repeated uint32 canvasIds = 2;
+}
+
+
+// PBFileLD — NativeLocalData (main.js)
+message PBFileLD {
+  bytes bytes = 1;
+  string mimeType = 2;
+  string filename = 3;
+}
+
+
+// PBFontFamilyData — NativeLocalData (main.js)
+message PBFontFamilyData {
+  string fontFamilyName = 1;
+  bytes fontFamilyData = 2;
+  bytes fontFamilyPreview = 3;
+  string fontFamilyPreviewUrl = 4;
+}
+
+
+// PBFontFamilyLinkData — NativeLocalData (main.js)
+message PBFontFamilyLinkData {
+  string fontFamilyName = 1;
+  repeated uint32 fontIds = 2;
+}
+
+
+// PBFontFilePaths — NativeLocalData (main.js)
+message PBFontFilePaths {
+  string fontFamilyName = 1;
+  repeated string fontIdPaths = 2;
+}
+
+
+// PBImageIsPattern — NativeLocalData (main.js)
+message PBImageIsPattern {
+  uint32 imageId = 1;
+  bool isPattern = 2;
+}
+
+
+// PBLocalDataInteractionMessage — NativeLocalData (main.js)
+message PBLocalDataInteractionMessage {
+  string instanceId = 2;
+  string requestId = 3;
+  double processingTime = 4;
+  ResponseError responseError = 5;
+  RequestLocalDataStartInteraction requestStartInteraction = 6;
+  ResponseLocalDataStartInteraction responseStartInteraction = 7;
+  RequestLocalDataStopInteraction requestStopInteraction = 8;
+  ResponseLocalDataStopInteraction responseStopInteraction = 9;
+  RequestLocalDataGetRawFile requestGetRawFile = 10;
+  ResponseLocalDataGetRawFile responseGetRawFile = 11;
+  RequestLocalDataPutRawFile requestPutRawFile = 12;
+  ResponseLocalDataPutRawFile responsePutRawFile = 13;
+  RequestLocalDataGetSessionData requestGetSessionData = 14;
+  ResponseLocalDataGetSessionData responseGetSessionData = 15;
+  RequestLocalDataSetSessionData requestSetSessionData = 16;
+  ResponseLocalDataSetSessionData responseSetSessionData = 17;
+  RequestLocalDataGetLoggedInUserData requestGetLoggedInUserData = 18;
+  ResponseLocalDataGetLoggedInUserData responseGetLoggedInUserData = 19;
+  RequestLocalDataSetLoggedInUserData requestSetLoggedInUserData = 20;
+  ResponseLocalDataSetLoggedInUserData responseSetLoggedInUserData = 21;
+  RequestLocalDataGetAllCanvasIDs requestGetAllCanvasIds = 22;
+  ResponseLocalDataGetAllCanvasIDs responseGetAllCanvasIds = 23;
+  RequestLocalDataGetCanvasData requestGetCanvasData = 24;
+  ResponseLocalDataGetCanvasData responseGetCanvasData = 25;
+  RequestLocalDataSetCanvasData requestSetCanvasData = 26;
+  ResponseLocalDataSetCanvasData responseSetCanvasData = 27;
+  RequestLocalDataDeleteCanvasesByIDs requestDeleteCanvasesByIds = 28;
+  ResponseLocalDataDeleteCanvasesByIDs responseDeleteCanvasesByIds = 29;
+  RequestLocalDataGetPens requestGetPens = 30;
+  ResponseLocalDataGetPens responseGetPens = 31;
+  RequestLocalDataSetPens requestSetPens = 32;
+  ResponseLocalDataSetPens responseSetPens = 33;
+  RequestLocalDataGetPensV2 requestGetPensV2 = 34;
+  ResponseLocalDataGetPensV2 responseGetPensV2 = 35;
+  RequestLocalDataSetPensV2 requestSetPensV2 = 36;
+  ResponseLocalDataSetPensV2 responseSetPensV2 = 37;
+  RequestLocalDataGetProfileByID requestGetProfileById = 38;
+  ResponseLocalDataGetProfileByID responseGetProfileById = 39;
+  RequestLocalDataSetProfileByID requestSetProfileById = 40;
+  ResponseLocalDataSetProfileByID responseSetProfileById = 41;
+  RequestLocalDataGetUserPreferences requestGetUserPreferences = 42;
+  ResponseLocalDataGetUserPreferences responseGetUserPreferences = 43;
+  RequestLocalDataSetUserPreferences requestSetUserPreferences = 44;
+  ResponseLocalDataSetUserPreferences responseSetUserPreferences = 45;
+  RequestLocalDataGetUserSettings requestGetUserSettings = 46;
+  ResponseLocalDataGetUserSettings responseGetUserSettings = 47;
+  RequestLocalDataSetUserSettings requestSetUserSettings = 48;
+  ResponseLocalDataSetUserSettings responseSetUserSettings = 49;
+  RequestLocalDataGetPatternSearchFilters requestGetPatternSearchFilters = 50;
+  ResponseLocalDataGetPatternSearchFilters responseGetPatternSearchFilters = 51;
+  RequestLocalDataSetPatternSearchFilters requestSetPatternSearchFilters = 52;
+  ResponseLocalDataSetPatternSearchFilters responseSetPatternSearchFilters = 53;
+  RequestLocalDataGetMaterialSizes requestGetMaterialSizes = 54;
+  ResponseLocalDataGetMaterialSizes responseGetMaterialSizes = 55;
+  RequestLocalDataSetMaterialSizes requestSetMaterialSizes = 56;
+  ResponseLocalDataSetMaterialSizes responseSetMaterialSizes = 57;
+  RequestLocalDataGetMaterialSettings requestGetMaterialSettings = 58;
+  ResponseLocalDataGetMaterialSettings responseGetMaterialSettings = 59;
+  RequestLocalDataSetMaterialSettings requestSetMaterialSettings = 60;
+  ResponseLocalDataSetMaterialSettings responseSetMaterialSettings = 61;
+  RequestLocalDataGetCalibrationMaterialSettings requestGetCalibrationMaterialSettings = 62;
+  ResponseLocalDataGetCalibrationMaterialSettings responseGetCalibrationMaterialSettings = 63;
+  RequestLocalDataSetCalibrationMaterialSettings requestSetCalibrationMaterialSettings = 64;
+  ResponseLocalDataSetCalibrationMaterialSettings responseSetCalibrationMaterialSettings = 65;
+  RequestLocalDataGetMachinePressureSettings requestGetMachinePressureSettings = 66;
+  ResponseLocalDataGetMachinePressureSettings responseGetMachinePressureSettings = 67;
+  RequestLocalDataSetMachinePressureSettings requestSetMachinePressureSettings = 68;
+  ResponseLocalDataSetMachinePressureSettings responseSetMachinePressureSettings = 69;
+  RequestLocalDataGetTagsByType requestGetTagsByType = 70;
+  ResponseLocalDataGetTagsByType responseGetTagsByType = 71;
+  RequestLocalDataSetTagsByType requestSetTagsByType = 72;
+  ResponseLocalDataSetTagsByType responseSetTagsByType = 73;
+  RequestLocalDataGetMachineFamilies requestGetMachineFamilies = 74;
+  ResponseLocalDataGetMachineFamilies responseGetMachineFamilies = 75;
+  RequestLocalDataSetMachineFamilies requestSetMachineFamilies = 76;
+  ResponseLocalDataSetMachineFamilies responseSetMachineFamilies = 77;
+  RequestLocalDataGetCountries requestGetCountries = 78;
+  ResponseLocalDataGetCountries responseGetCountries = 79;
+  RequestLocalDataSetCountries requestSetCountries = 80;
+  ResponseLocalDataSetCountries responseSetCountries = 81;
+  RequestLocalDataDeleteUserInfo requestDeleteUserInfo = 82;
+  ResponseLocalDataDeleteUserInfo responseDeleteUserInfo = 83;
+  RequestLocalDataGetAllImageIDs requestGetAllImageIds = 84;
+  ResponseLocalDataGetImagesByIDs responseGetImageByIds = 85;
+  RequestLocalDataGetImagesByIDs requestGetImagesByIds = 86;
+  ResponseLocalDataSetImagesByIDs responseSetImageByIds = 87;
+  RequestLocalDataSetImagesByIDs requestSetImagesByIds = 88;
+  ResponseLocalDataDeleteImagesByIDs responseDeleteImagesByIds = 89;
+  RequestLocalDataDeleteImagesByIDs requestDeleteImagesByIds = 90;
+  ResponseLocalDataSetEntityIDByImageID responseSetEntityIdByImageId = 91;
+  RequestLocalDataSetEntityIDByImageID requestSetEntityIdByImageId = 92;
+  ResponseLocalDataGetFontMetricsByID responseGetFontMetricsById = 93;
+  RequestLocalDataGetFontMetricsByID requestGetFontMetricsById = 94;
+  ResponseLocalDataSetFontMetricsByID responseSetFontMetricsById = 95;
+  RequestLocalDataSetFontMetricsByID requestSetFontMetricsById = 96;
+  ResponseLocalDataGetFontCharsByID responseGetFontCharsById = 97;
+  RequestLocalDataGetFontCharsByID requestGetFontCharsById = 98;
+  ResponseLocalDataSetFontCharsByID responseSetFontCharsById = 99;
+  RequestLocalDataSetFontCharsByID requestSetFontCharsById = 100;
+  ResponseLocalDataGetAllFontFamilies responseGetAllFontFamilies = 101;
+  RequestLocalDataGetAllFontFamilies requestGetAllFontFamilies = 102;
+  ResponseLocalDataSetFontFamily responseSetFontFamily = 103;
+  RequestLocalDataSetFontFamily requestSetFontFamily = 104;
+  ResponseLocalDataDeleteFontsByFamilies responseDeleteFontsByFamilies = 105;
+  RequestLocalDataDeleteFontsByFamilies requestDeleteFontsByFamilies = 106;
+  ResponseLocalDataGetAllImageIDs responseGetAllImageIds = 107;
+  RequestLocalDataGetAllEntitlementIDs requestGetAllEntitlementIds = 108;
+  ResponseLocalDataGetAllEntitlementIDs responseGetAllEntitlementIds = 109;
+  RequestLocalDataGetEntitlementsByIDs requestGetEntitlementsByIds = 110;
+  ResponseLocalDataGetEntitlementsByIDs responseGetEntitlementsByIds = 111;
+  RequestLocalDataSetEntitlements requestSetEntitlements = 112;
+  ResponseLocalDataSetEntitlements responseSetEntitlements = 113;
+  RequestLocalDataCommitByTimestamp requestCommitByTimestamp = 114;
+  ResponseLocalDataCommitByTimestamp responseCommitByTimestamp = 115;
+  RequestLocalDataClearCanvasCache requestClearCanvasCache = 116;
+  ResponseLocalDataClearCanvasCache responseClearCanvasCache = 117;
+  RequestLocalDataGetCanvasesForEntityIDs requestGetCanvasesForEntityIds = 118;
+  ResponseLocalDataGetCanvasesForEntityIDs responseGetCanvasesForEntityIds = 119;
+  RequestLocalDataAppendEventData requestAppendEventData = 120;
+  ResponseLocalDataAppendEventData responseAppendEventData = 121;
+  RequestLocalDataGetEventData requestGetEventData = 122;
+  ResponseLocalDataGetEventData responseGetEventData = 123;
+  RequestLocalDataDeleteEventData requestDeleteEventData = 124;
+  ResponseLocalDataDeleteEventData responseDeleteEventData = 125;
+  RequestLocalDataRefreshDatabase requestRefreshDatabase = 126;
+  ResponseLocalDataRefreshDatabase responseRefreshDatabase = 127;
+  RequestLocalDataLinkFamilyToFontID requestLinkFamilyToFontId = 128;
+  ResponseLocalDataLinkFamilyToFontID responseLinkFamilyToFontId = 129;
+  RequestLocalDataUpdateImageIsPattern requestUpdateImageIsPattern = 130;
+  ResponseLocalDataUpdateImageIsPattern responseUpdateImageIsPattern = 131;
+  RequestLocalDataSetCanvasEntityIDs requestSetCanvasEntityIds = 132;
+  ResponseLocalDataSetCanvasEntityIDs responseSetCanvasEntityIds = 133;
+  RequestLocalDataGetCanvasDetailsAndSize requestGetCanvasDetailsAndSize = 134;
+  ResponseLocalDataGetCanvasDetailsAndSize responseGetCanvasDetailsAndSize = 135;
+  RequestLocalDataGetBitmapFillById requestGetBitmapFillById = 136;
+  ResponseLocalDataGetBitmapFillById responseGetBitmapFillById = 137;
+  RequestLocalDataSetFontFamilyOTF requestSetFontFamilyOtf = 138;
+  ResponseLocalDataSetFontFamilyOTF responseSetFontFamilyOtf = 139;
+  RequestLocalDataGetOTFFontFilePaths requestGetOtfFontFilePaths = 140;
+  ResponseLocalDataGetOTFFontFilePaths responseGetOtfFontFilePaths = 141;
+}
+
+
+// PBOfflineCanvasData — NativeLocalData (main.js)
+message PBOfflineCanvasData {
+  int64 canvasId = 1;
+  bytes canvasJson = 2;
+  bytes canvasDetails = 3;
+  bytes previewImage = 4;
+  string previewImageUrl = 5;
+  repeated uint32 entityIds = 6;
+}
+
+
+// PBSingleFontData — NativeLocalData (main.js)
+message PBSingleFontData {
+  uint32 fontId = 1;
+  bytes metrics = 2;
+  bytes allCharacters = 3;
+  repeated PBCanvasImageData images = 4;
+}
+
+
+// PBSingleFontDataOTF — NativeLocalData (main.js)
+message PBSingleFontDataOTF {
+  uint32 fontId = 1;
+  bytes otfFileData = 2;
+  bytes metrics = 3;
+  bytes allCharacters = 4;
+}
+
+
+// PBUserLowerEncryptionPacket — NativeLocalData (main.js)
+message PBUserLowerEncryptionPacket {
+  uint32 cricutId = 1;
+  bytes userKey = 2;
+  uint32 localDataVersion = 3;
+}
+
+
+// PBUserReturnPacket — NativeLocalData (main.js)
+message PBUserReturnPacket {
+  uint32 cricutId = 1;
+  bytes userKey = 2;
+  uint32 localDataVersion = 3;
+  bytes sharedBase64Key = 4;
+}
+
+
+// PBUserSettingsLD — NativeLocalData (main.js)
+message PBUserSettingsLD {
+  string setting1 = 1;
+  string setting2 = 2;
+  string settings1 = 3;
+  string settings2 = 4;
+  string settings3 = 5;
+  string settings4 = 6;
+  string settings5 = 7;
+  string settings6 = 8;
+  string settings7 = 9;
+  string settings8 = 10;
+  string settings9 = 11;
+  string settings10 = 12;
+  string settings11 = 13;
+}
+
+
+// PBUserUpperEncryptionPacket — NativeLocalData (main.js)
+message PBUserUpperEncryptionPacket {
+  bytes sharedKey = 1;
+  bytes encryptedUserPacket = 2;
+  bytes garbage = 3;
+}
+
+
+// RequestLocalDataDeleteCanvasesByIDs — NativeLocalData (main.js)
+message RequestLocalDataDeleteCanvasesByIDs {
+  repeated uint32 canvasIds = 1;
+}
+
+
+// RequestLocalDataDeleteImagesByIDs — NativeLocalData (main.js)
+message RequestLocalDataDeleteImagesByIDs {
+  repeated uint32 imageIds = 1;
+}
+
+
+// RequestLocalDataGetAllImageIDs — NativeLocalData (main.js)
+message RequestLocalDataGetAllImageIDs {
+  bool includeFontImages = 1;
+  bool includeOnlyPatternImages = 2;
+}
+
+
+// RequestLocalDataGetBitmapFillById — NativeLocalData (main.js)
+message RequestLocalDataGetBitmapFillById {
+  int64 imageId = 1;
+  string fillId = 2;
+}
+
+
+// RequestLocalDataGetCalibrationMaterialSettings — NativeLocalData (main.js)
+message RequestLocalDataGetCalibrationMaterialSettings {
+  string machineSerial = 1;
+  string toolType = 2;
+}
+
+
+// RequestLocalDataGetCanvasData — NativeLocalData (main.js)
+message RequestLocalDataGetCanvasData {
+  repeated uint32 canvasIds = 1;
+}
+
+
+// RequestLocalDataGetCanvasDetailsAndSize — NativeLocalData (main.js)
+message RequestLocalDataGetCanvasDetailsAndSize {
+  repeated uint32 canvasIds = 1;
+}
+
+
+// RequestLocalDataGetCanvasesForEntityIDs — NativeLocalData (main.js)
+message RequestLocalDataGetCanvasesForEntityIDs {
+  repeated uint32 entityIds = 1;
+}
+
+
+// RequestLocalDataGetEntitlementsByIDs — NativeLocalData (main.js)
+message RequestLocalDataGetEntitlementsByIDs {
+  repeated uint32 entitlementIds = 1;
+}
+
+
+// RequestLocalDataGetImagesByIDs — NativeLocalData (main.js)
+message RequestLocalDataGetImagesByIDs {
+  repeated uint32 imageIds = 1;
+}
+
+
+// RequestLocalDataGetRawFile — NativeLocalData (main.js)
+message RequestLocalDataGetRawFile {
+  string filePath = 1;
+  string fileName = 2;
+}
+
+
+// RequestLocalDataPutRawFile — NativeLocalData (main.js)
+message RequestLocalDataPutRawFile {
+  string filePath = 1;
+  string fileName = 2;
+  bytes bytes = 3;
+}
+
+
+// RequestLocalDataSetCalibrationMaterialSettings — NativeLocalData (main.js)
+message RequestLocalDataSetCalibrationMaterialSettings {
+  string machineSerial = 1;
+  string toolType = 2;
+  bytes calibrationMaterialSettingsData = 3;
+}
+
+
+// RequestLocalDataSetFontCharsByID — NativeLocalData (main.js)
+message RequestLocalDataSetFontCharsByID {
+  uint32 fontId = 1;
+  bytes fontCharsData = 2;
+}
+
+
+// RequestLocalDataSetFontFamily — NativeLocalData (main.js)
+message RequestLocalDataSetFontFamily {
+  PBFontFamilyData fontFamilyData = 1;
+  repeated PBSingleFontData fontFamilyFonts = 2;
+  uint32 canvasCacheTimestamp = 3;
+}
+
+
+// RequestLocalDataSetFontFamilyOTF — NativeLocalData (main.js)
+message RequestLocalDataSetFontFamilyOTF {
+  PBFontFamilyData fontFamilyData = 1;
+  repeated PBSingleFontDataOTF fontFamilyFonts = 2;
+  uint32 canvasCacheTimestamp = 3;
+}
+
+
+// RequestLocalDataSetFontMetricsByID — NativeLocalData (main.js)
+message RequestLocalDataSetFontMetricsByID {
+  uint32 fontId = 1;
+  bytes fontMetricData = 2;
+}
+
+
+// RequestLocalDataSetImagesByIDs — NativeLocalData (main.js)
+message RequestLocalDataSetImagesByIDs {
+  repeated PBCanvasImageData imagesData = 1;
+  uint32 canvasCacheTimestamp = 2;
+}
+
+
+// RequestLocalDataSetMachinePressureSettings — NativeLocalData (main.js)
+message RequestLocalDataSetMachinePressureSettings {
+  string machineSerial = 1;
+  bytes machinePressureSettingsData = 2;
+}
+
+
+// RequestLocalDataSetMaterialSettings — NativeLocalData (main.js)
+message RequestLocalDataSetMaterialSettings {
+  string machineSerial = 1;
+  bytes materialSettingsData = 2;
+}
+
+
+// RequestLocalDataSetProfileByID — NativeLocalData (main.js)
+message RequestLocalDataSetProfileByID {
+  uint32 profileId = 1;
+  bytes profileData = 2;
+}
+
+
+// RequestLocalDataSetTagsByType — NativeLocalData (main.js)
+message RequestLocalDataSetTagsByType {
+  string tagType = 1;
+  bytes tagData = 2;
+}
+
+
+// RequestLocalDataStartInteraction — NativeLocalData (main.js)
+message RequestLocalDataStartInteraction {
+  string logId = 1;
+  string appDataPath = 2;
+  uint32 cricutId = 3;
+  PBUserSettingsLD userSettings = 4;
+  bool rebuildDatabase = 5;
+}
+
+
+// ResponseLocalDataClearCanvasCache — NativeLocalData (main.js)
+message ResponseLocalDataClearCanvasCache {
+  repeated uint32 remainingImageIdsAfterClear = 1;
+}
+
+
+// ResponseLocalDataGetAllCanvasIDs — NativeLocalData (main.js)
+message ResponseLocalDataGetAllCanvasIDs {
+  repeated uint32 canvasIds = 1;
+}
+
+
+// ResponseLocalDataGetAllEntitlementIDs — NativeLocalData (main.js)
+message ResponseLocalDataGetAllEntitlementIDs {
+  repeated uint32 entitlementIds = 1;
+}
+
+
+// ResponseLocalDataGetAllImageIDs — NativeLocalData (main.js)
+message ResponseLocalDataGetAllImageIDs {
+  repeated uint32 imageIds = 1;
+}
+
+
+// ResponseLocalDataGetEntitlementsByIDs — NativeLocalData (main.js)
+message ResponseLocalDataGetEntitlementsByIDs {
+  bool allEntitled = 1;
+  repeated PBEntitlementData entitlementsData = 2;
+}
+
+
+// ResponseLocalDataStartInteraction — NativeLocalData (main.js)
+message ResponseLocalDataStartInteraction {
+  uint32 cricutId = 1;
+  bool versionsCompatible = 2;
+  bool versionsMatch = 3;
+}
+
+

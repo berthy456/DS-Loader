@@ -1,0 +1,337 @@
+// Firmware bridge messages: version reporting and firmware updates.
+// Family-agnostic: all machines (Maker BT through the newest Wi-Fi/BLE
+// machines) exchange the same PBFirmwareVersion / PBFirmwareUpdateConfig
+// messages; transport differences are handled below the bridge.
+//
+// Reconstructed from the generated protobuf JS of Design Space's app.asar.
+syntax = "proto3";
+
+package NativeModel.Bridge;
+
+// message PBFirmwareBridge
+message PBFirmwareBridge {
+  PBFirmwareVersion version = 1;
+  repeated PBFirmwareUpdateOption updateOptions = 2;
+}
+
+// message PBFirmwareVersion
+message PBFirmwareVersion {
+  int32 firmwareHi = 2;
+  int32 firmwareLo = 3;
+  int32 hardware = 4;
+  int32 hidStatus = 6;
+  int32 btVendor = 7;
+  int32 processor = 8;
+  int32 ptc = 9;
+  int32 digipot = 10;
+  int32 motorController = 11;
+  int32 reserved_1 = 12;
+  int32 reserved_2 = 13;
+  int32 machine = 14;
+  int32 hardwareV2 = 15;
+}
+
+// message PBFirmwareUpdateOption
+message PBFirmwareUpdateOption {
+  string type = 1;
+  NativeModel.PBFirmwareUpdateOptionValue value = 2;
+}
+
+// message PBFirmwareUpdateConfig
+message PBFirmwareUpdateConfig {
+  int32 interChunkDelayMs = 1;
+  int32 commandsPerChunk = 2;
+}
+
+// message PBCommandTimeoutsConfig
+message PBCommandTimeoutsConfig {
+  int32 longOpsTimeoutS = 1;
+  int32 longOpsFwExtmemTimeoutS = 2;
+  int32 extendedOpsTimeoutS = 3;
+}
+
+// message PBMachineFirmwareValuesApi
+message PBMachineFirmwareValuesApi {
+  int32 cutterStepper01 = 1;
+  int32 cutterStepper02 = 2;
+  int32 cutterStepper03 = 3;
+  int32 cutterStepper04 = 4;
+  int32 cutterStepper05 = 5;
+  int32 cutterStepper06 = 6;
+  int32 cutterStepper07 = 7;
+  int32 cutterStepper08 = 8;
+  int32 cutterStepper09 = 9;
+  int32 cutterStepper10 = 10;
+  int32 cutterStepper11 = 11;
+  int32 cutterStepper12 = 12;
+  int32 cutterStepper13 = 13;
+  int32 cutterStepper14 = 14;
+  int32 cutterStepper15 = 15;
+  int32 cutterStepper16 = 16;
+  int32 rollerPenStepper01 = 17;
+  int32 rollerPenStepper02 = 18;
+  int32 rollerPenStepper03 = 19;
+  int32 rollerPenStepper04 = 20;
+  int32 rollerPenStepper05 = 21;
+  int32 rollerPenStepper06 = 22;
+  int32 rollerPenStepper07 = 23;
+  int32 rollerPenStepper08 = 24;
+  int32 rollerPenStepper09 = 25;
+  int32 rollerPenStepper10 = 26;
+  int32 rollerPenStepper11 = 27;
+  int32 rollerPenStepper12 = 28;
+  int32 rollerPenStepper13 = 29;
+  int32 rollerPenStepper14 = 30;
+  int32 rollerPenStepper15 = 31;
+  int32 rollerPenStepper16 = 32;
+  int32 feltPenStepper01 = 33;
+  int32 feltPenStepper02 = 34;
+  int32 feltPenStepper03 = 35;
+  int32 feltPenStepper04 = 36;
+  int32 feltPenStepper05 = 37;
+  int32 feltPenStepper06 = 38;
+  int32 feltPenStepper07 = 39;
+  int32 feltPenStepper08 = 40;
+  int32 feltPenStepper09 = 41;
+  int32 feltPenStepper10 = 42;
+  int32 feltPenStepper11 = 43;
+  int32 feltPenStepper12 = 44;
+  int32 feltPenStepper13 = 45;
+  int32 feltPenStepper14 = 46;
+  int32 feltPenStepper15 = 47;
+  int32 feltPenStepper16 = 48;
+  int32 scoreStepper01 = 49;
+  int32 scoreStepper02 = 50;
+  int32 scoreStepper03 = 51;
+  int32 scoreStepper04 = 52;
+  int32 scoreStepper05 = 53;
+  int32 scoreStepper06 = 54;
+  int32 scoreStepper07 = 55;
+  int32 scoreStepper08 = 56;
+  int32 scoreStepper09 = 57;
+  int32 scoreStepper10 = 58;
+  int32 scoreStepper11 = 59;
+  int32 scoreStepper12 = 60;
+  int32 scoreStepper13 = 61;
+  int32 scoreStepper14 = 62;
+  int32 scoreStepper15 = 63;
+  int32 scoreStepper16 = 64;
+  int32 auxStepper01 = 65;
+  int32 auxStepper02 = 66;
+  int32 auxStepper03 = 67;
+  int32 auxStepper04 = 68;
+  int32 auxStepper05 = 69;
+  int32 auxStepper06 = 70;
+  int32 auxStepper07 = 71;
+  int32 auxStepper08 = 72;
+  int32 auxStepper09 = 73;
+  int32 auxStepper10 = 74;
+  int32 auxStepper11 = 75;
+  int32 auxStepper12 = 76;
+  int32 auxStepper13 = 77;
+  int32 auxStepper14 = 78;
+  int32 auxStepper15 = 79;
+  int32 auxStepper16 = 80;
+  int32 serialNum1 = 81;
+  int32 serialNum2 = 82;
+  int32 serialNum3 = 83;
+  int32 serialNum4 = 84;
+  int32 eraseCount = 85;
+  int32 xBladeBacklash = 86;
+  int32 yBladeBacklash = 87;
+  int32 xPenBacklash = 88;
+  int32 yPenBacklash = 89;
+  int32 xBacklashThresh = 90;
+  int32 yBacklashThresh = 91;
+  int32 intretechTestFlags = 92;
+  int32 xProportional = 93;
+  int32 xIntegral = 94;
+  int32 xDerivative = 95;
+  int32 yProportional = 96;
+  int32 yIntegral = 97;
+  int32 yDerivative = 98;
+  int32 bladeToPenX = 99;
+  int32 bladeToPenY = 100;
+  int32 bladeToSensorX = 101;
+  int32 bladeToSensorY = 102;
+  int32 keplerCoordConversion = 103;
+  int32 homePositionX = 104;
+  int32 homePositionY = 105;
+  int32 xGearRatio = 106;
+  int32 yGearRatio = 107;
+  int32 factoryXBladeBacklash = 108;
+  int32 factoryYBladeBacklash = 109;
+  int32 factoryXPenBacklash = 110;
+  int32 factoryYPenBacklash = 111;
+  int32 factoryXBacklashThresh = 112;
+  int32 factoryYBacklashThresh = 113;
+  int32 factoryXProportional = 114;
+  int32 factoryXIntegral = 115;
+  int32 factoryXDerivative = 116;
+  int32 factoryYProportional = 117;
+  int32 factoryYIntegral = 118;
+  int32 factoryYDerivative = 119;
+  int32 factoryBladeToPenX = 120;
+  int32 factoryBladeToPenY = 121;
+  int32 factoryBladeToSensorX = 122;
+  int32 factoryBladeToSensorY = 123;
+  int32 factoryXPenProportional = 124;
+  int32 factoryXPenIntegral = 125;
+  int32 factoryXPenDerivative = 126;
+  int32 factoryYPenProportional = 127;
+  int32 factoryYPenIntegral = 128;
+  int32 factoryYPenDerivative = 129;
+  int32 xPenProportional = 130;
+  int32 xPenIntegral = 131;
+  int32 xPenDerivative = 132;
+  int32 yPenProportional = 133;
+  int32 yPenIntegral = 134;
+  int32 yPenDerivative = 135;
+  int32 machineIdleTimeout = 136;
+  int32 buttonBrdVer = 137;
+  int32 xScoreBacklash = 138;
+  int32 yScoreBacklash = 139;
+  int32 factoryXScoreBacklash = 140;
+  int32 factoryYScoreBacklash = 141;
+  int32 loadMatDistance = 142;
+  int32 loadMatSpeedIps = 143;
+  int32 cutOverlap = 144;
+  int32 rollerPenOverlap = 145;
+  int32 feltPenOverlap = 146;
+  int32 scoreOverlap = 147;
+  int32 unloadSpeedIps = 148;
+  int32 maxXYMotorSpeedIps = 149;
+  int32 scanMinSignal = 150;
+  int32 machineColorStyle = 151;
+  int32 zBSideProportional = 152;
+  int32 zBSideIntegral = 153;
+  int32 zBSideDerivative = 154;
+  int32 zBSideGearRatio = 155;
+  int32 tGearRatio = 156;
+  int32 tProportional = 157;
+  int32 tIntegral = 158;
+  int32 tDerivative = 159;
+  int32 zAsideProportional = 160;
+  int32 zAsideIntegral = 161;
+  int32 zAsideDerivative = 162;
+  int32 zAsideGearRatio = 163;
+  int32 zASideBacklash = 164;
+  int32 zBSideBacklash = 165;
+  int32 tUnloadedBacklash = 166;
+  int32 tLoadedBacklash = 167;
+  int32 tBias = 168;
+  int32 toolParallelOffset0 = 169;
+  int32 toolLaggingOffset0 = 170;
+  int32 tHomeCalibration = 171;
+  int32 tProportionalHoming = 172;
+  int32 tIntegral_Homing = 173;
+  int32 tDerivativeHoming = 174;
+  int32 zDropForTHome = 175;
+  int32 rotaryBladeLiftThresholdAngle = 176;
+  int32 tBiasApplicationSteps = 177;
+  int32 fourInchDiaTBias = 178;
+  int32 firmwareVersionMachine = 179;
+  int32 tBias1 = 180;
+  int32 tBias1Diameter = 181;
+  int32 tBias2 = 182;
+  int32 tBias2Diameter = 183;
+  int32 dropZHoldTimeUs = 184;
+  int32 toolIdPos4 = 185;
+  int32 zaHomeOffset = 186;
+  int32 tBias3 = 187;
+  int32 tBias3Diameter = 188;
+  int32 thetaHomeStdDev = 189;
+  int32 carriageHomeMaxPwmFactor = 190;
+  int32 exceptionCauseCode = 191;
+  int32 exceptionAddress = 192;
+  int32 homeZMaxPwmFactor = 193;
+  int32 homeZBStdDev = 194;
+  int32 adjustXCutDrawMargins = 195;
+  int32 adjustYCutDrawMargins = 196;
+  int32 rconValues = 197;
+  int32 ccwThetaBiasScaleFactor = 198;
+  int32 thetaFeatureMinRadians = 199;
+  int32 thetaFeatureMaxRadians = 200;
+  int32 maxZAPosMm = 201;
+  int32 maxZBPosMm = 202;
+  int32 badVirtualAddrCp0 = 203;
+  int32 statusRegCp0 = 204;
+  int32 regShadowCtrl = 205;
+  int32 regStackPtr = 206;
+  int32 regGlobalPtr = 207;
+  int32 toolParallelOffset1 = 208;
+  int32 toolLaggingOffset1 = 209;
+  int32 toolParallelOffset2 = 210;
+  int32 toolLaggingOffset2 = 211;
+  int32 toolParallelOffset3 = 212;
+  int32 toolLaggingOffset3 = 213;
+  int32 toolParallelOffset4 = 214;
+  int32 toolLaggingOffset4 = 215;
+  int32 toolParallelOffset5 = 216;
+  int32 toolLaggingOffset5 = 217;
+  int32 toolParallelOffset6 = 218;
+  int32 toolLaggingOffset6 = 219;
+  int32 toolParallelOffset7 = 220;
+  int32 toolLaggingOffset7 = 221;
+  int32 frontMatSensorADCThresh = 222;
+  int32 rearMatSensorADCThresh = 223;
+  int32 homeZUnwindSpeed = 224;
+  int32 frontAndBackDigiPots = 225;
+  int32 leftAndRightDigiPots = 226;
+  int32 thetaHomeDigiPot = 227;
+  int32 leftMatSensorADCThresh = 228;
+  int32 rightMatSensorADCThresh = 229;
+  int32 thetaHomeSensorADCThresh = 230;
+  int32 placeHolder7 = 231;
+  int32 placeHolder8 = 232;
+  int32 specOperations = 233;
+  int32 yGearRatioMatless = 234;
+  int32 yEjectSpeed = 235;
+  int32 carriageHomeSpeed = 236;
+  int32 onStartEjectDistance = 237;
+  int32 sensorIgnoreFlags = 238;
+  int32 maxPwmYConstantRoll = 239;
+  int32 homeZaOffset = 240;
+  int32 homeZbOffset = 241;
+  int32 homeZaErrorLimit = 242;
+  int32 homeZbErrorLimit = 243;
+  int32 homeZaVelocity = 244;
+  int32 homeZbVelocity = 245;
+  int32 homeZaAccel = 246;
+  int32 homeZbAccel = 247;
+  int32 homeZaMaxPwmFactor = 248;
+  int32 matrSnsXmitPwmFreq = 249;
+  int32 xAccJerkLimIpsc = 250;
+  int32 xDecJerkLimIpsc = 251;
+  int32 yAccJerkLimIpsc = 252;
+  int32 yDecJerkLimIpsc = 253;
+  int32 zAccJerkLimIpsc = 254;
+  int32 zDecJerkLimIpsc = 255;
+  int32 btFactoryDefaultOccurrences = 256;
+  int32 btInactivityResets = 257;
+  int32 xRelaxedProportional = 258;
+  int32 xRelaxedIntegral = 259;
+  int32 xRelaxedDerivative = 260;
+  int32 yRelaxedProportional = 261;
+  int32 yRelaxedIntegral = 262;
+  int32 yRelaxedDerivative = 263;
+  int32 hwRevBits1 = 264;
+  int32 hwRevBits2 = 265;
+  int32 hwRevBits3 = 266;
+  int32 hwRevBits4 = 267;
+  int32 loadDelayMs = 268;
+  int32 zbCstrRegStartPos = 269;
+  int32 zbCstrRegEndPos = 270;
+  int32 zbCstrRegVelLimit = 271;
+  int32 zaCstrRegStartPos = 272;
+  int32 zaCstrRegEndPos = 273;
+  int32 zaCstrRegVelLimit = 274;
+  int32 btPeriodicCheckTimeoutMs = 275;
+  int32 btInactivityResetTimeoutMs = 276;
+  int32 btErrorIndicationEnable = 277;
+  string firmwareVersion = 996;
+  string pluginVersion = 997;
+  int32 oOBCheck = 998;
+  int32 maxValue = 999;
+}
+

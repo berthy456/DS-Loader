@@ -1,0 +1,312 @@
+// Progress reporting, calibration and mat-cut job messages.
+//
+// PBProgress / PBCommonTool are family-agnostic: every machine (Maker through
+// the newest Wi-Fi machines) reports cut/draw/mat/scan/score progress through
+// the same envelope. PBMatCutExecutionPlan / PBMatCutGroupExecution carry the
+// mat-cut job for all mat-cutting families; matless machines use the same
+// messages with matless flags (PBMatMode, supportsMatlessCutting).
+// The calibration messages (PBFiducial*, PBTestCut*, PBCalibration*) serve
+// the fiducial-equipped families (Explore/Air and everything newer); the
+// classic Maker has no camera/fiducial flow and never populates them.
+//
+// Reconstructed from the generated protobuf JS of Design Space's app.asar.
+syntax = "proto3";
+
+package NativeModel.Bridge;
+
+import "enums.proto";
+import "tools.proto";
+import "path.proto";
+import "geometry.proto";
+
+// message PBProgress
+message PBProgress {
+  PBCommonToolCut cut = 1;
+  PBCommonTool draw = 2;
+  PBCommonTool mat = 3;
+  PBCommonTool scan = 4;
+  PBCommonTool score = 5;
+  int32 currentOperation = 6;
+  double totalBytesToWrite = 7;
+  double currentPercentage = 9;
+  double averageLastFiveSeconds = 10;
+  double estimatedSecondsLeft = 11;
+  double elapsedSeconds = 12;
+  string estimatedTimeLeftDisplay = 13;
+  PBMatPathData finishedPath = 14;
+  PBMatPathData nextPath = 15;
+  repeated PBCommonTool lineProgress = 16;
+  PBCommonTool currentProgress = 17;
+  double totalWidthPt = 18;
+  double totalHeightPt = 19;
+  double totalAreaPt = 20;
+  double totalLengthPt = 21;
+  double cumulativeWidthPt = 22;
+  double cumulativeHeightPt = 23;
+  double cumulativeAreaPt = 24;
+  double cumulativeLengthPt = 25;
+  double totalSecondsPaused = 26;
+  string executionPlanGuid = 27;
+  int32 currentHead = 28;
+  int32 currentPressureGrams = 29;
+  double currentPressureMm = 30;
+  int32 currentPressureEncoder = 31;
+  PBForceAccessoryType currentForceAccessoryType = 32;
+  int32 currentTool = 33;
+  PBArtType currentLineType = 34;
+  string currentColor = 35;
+  int32 currentDistinguishingFeature = 36;
+  double cumulativeXPt = 37;
+  double cumulativeYPt = 38;
+  int64 totalBytesSentSinceOpen = 39;
+  int64 totalBytesReceivedSinceOpen = 40;
+  int64 totalBytesSentSinceOpenEncrypted = 41;
+  int64 totalBytesReceivedSinceOpenEncrypted = 42;
+  double deltaWidthPt = 43;
+  double deltaHeightPt = 44;
+  double deltaAreaPt = 45;
+  double deltaLengthPt = 46;
+  double deltaXPt = 47;
+  double deltaYPt = 48;
+  int64 bufferCurrentCount = 49;
+  PBMatMode currentMatMode = 50;
+  PBSpeedGroup currentSpeed = 51;
+  PBToolSetting currentToolSettings = 52;
+  int32 maxPackedCommands = 53;
+  RecoveryData recoveryData = 54;
+}
+
+// message RecoveryData
+message RecoveryData {
+  int32 knifebladeMultipassIndex = 1;
+  int64 pathIndex = 2;
+  int32 multipassIndex = 3;
+  int64 vectorIndex = 4;
+}
+
+// message PBMatCutExecutionPlan
+message PBMatCutExecutionPlan {
+  string id = 1;
+  PBBridgeSelectedTools toolInfo = 4;
+  PBMatPathData matPathData = 5;
+  repeated PBMatCutGroupExecution groupedExecutions = 6;
+  PBSortingDistances sortingDistances = 7;
+}
+
+// message PBMatCutGroupExecution
+message PBMatCutGroupExecution {
+  int32 id = 1;
+  int32 toolType = 2;
+  int32 lineType = 3;
+  int32 distinguishingFeature = 4;
+  string pathColor = 5;
+  int32 previousToolType = 8;
+  int32 previousLineType = 9;
+  int32 previousDistinguishingFeature = 10;
+  string previousPathColor = 11;
+  bool requiresToolChange = 12;
+  repeated PBMatPathData paths = 13;
+}
+
+// message PBCutSquaresToAdjustPressure
+message PBCutSquaresToAdjustPressure {
+  double progress = 1;
+  repeated PBCutSquaresToAdjustPressureItem positionToPressureForPath = 2;
+  PBCutSquaresToAdjustPressureItem selectedItem = 3;
+  int32 defaultGrams = 4;
+  int32 defaultEncoderCounts = 5;
+  double defaultMmPosition = 6;
+  int32 forceAccessoryType = 7;
+}
+
+// message PBCutSquaresToAdjustPressureItem
+message PBCutSquaresToAdjustPressureItem {
+  int32 arrayPosition = 1;
+  int32 gramPressure = 2;
+  int32 encoderCounts = 3;
+  double mmPosition = 4;
+  bool isCurrentMachineDefault = 5;
+}
+
+// message PBAutoCutoffOptions
+message PBAutoCutoffOptions {
+  bool useCustomPositions = 1;
+  float positionXMaxMm = 2;
+  float positionXMinMm = 3;
+}
+
+// message PBTestCutResult
+message PBTestCutResult {
+  bool cutOk = 1;
+}
+
+// message PBCalibrationCutResult
+message PBCalibrationCutResult {
+  string selectedY = 1;
+  int32 selectedX = 2;
+  double offsetX = 3;
+  double offsetY = 4;
+}
+
+// message PBTestCutPath
+message PBTestCutPath {
+  repeated string paths = 1;
+}
+
+// message PBCalibrationCutPath
+message PBCalibrationCutPath {
+  repeated string paths = 1;
+}
+
+// message PBConfirmationCutPath
+message PBConfirmationCutPath {
+  repeated string paths = 1;
+}
+
+// message PBConfirmationCutResult
+message PBConfirmationCutResult {
+  bool cutOk = 1;
+  bool unloadBeforeClosing = 2;
+}
+
+// message PBCalibrationCommit
+message PBCalibrationCommit {
+  bool doCommit = 1;
+}
+
+// message PBFiducialOffset
+message PBFiducialOffset {
+  double angle = 1;
+  double verticalAngle = 2;
+  NativeModel.PBSize scale = 3;
+  NativeModel.PBPoint offset = 4;
+  NativeModel.PBRect fiducialReportedByClient = 5;
+  NativeModel.PBRect fiducialReportedBySensors = 6;
+  NativeModel.PBPoint sensorFoundPoint_1 = 7;
+  NativeModel.PBPoint sensorFoundPoint_1b = 8;
+  NativeModel.PBPoint sensorFoundPoint_2 = 9;
+  NativeModel.PBPoint sensorFoundPoint_2b = 10;
+  NativeModel.PBPoint sensorFoundPoint_3 = 11;
+  NativeModel.PBPoint sensorFoundPoint_4 = 12;
+  NativeModel.PBPoint sensorFoundPoint_5 = 13;
+  NativeModel.PBPoint sensorFoundPoint_6 = 14;
+  NativeModel.PBPoint sensorFoundPoint_7 = 15;
+  NativeModel.PBPoint sensorFoundPoint_8 = 16;
+  NativeModel.PBPoint idealPoint_1 = 17;
+  NativeModel.PBPoint idealPoint_1b = 18;
+  NativeModel.PBPoint idealPoint_2 = 19;
+  NativeModel.PBPoint idealPoint_2b = 20;
+  NativeModel.PBPoint idealPoint_3 = 21;
+  NativeModel.PBPoint idealPoint_4 = 22;
+  NativeModel.PBPoint idealPoint_5 = 23;
+  NativeModel.PBPoint idealPoint_6 = 24;
+  NativeModel.PBPoint idealPoint_7 = 25;
+  NativeModel.PBPoint idealPoint_8 = 26;
+  float xShim = 27;
+  float yShim = 28;
+  NativeModel.PBPoint transformCol_1 = 29;
+  NativeModel.PBPoint transformCol_2 = 30;
+  NativeModel.PBPoint transformCol_3 = 31;
+  NativeModel.PBPoint transformCol_4 = 32;
+  int32 fiducialVerification = 33;
+  repeated int32 fiducialVerificationList = 34;
+}
+
+// message PBCalibrationImage
+message PBCalibrationImage {
+  PBMatFiducialData fiducial = 1;
+  PBTestCutPath testCutPath = 2;
+  PBTestCutResult testCutResult = 3;
+  PBCalibrationCutPath calibrationCutPath = 4;
+  PBCalibrationCutResult calibrationCutResult = 5;
+  PBConfirmationCutPath confirmationCutPath = 6;
+  PBConfirmationCutResult confirmationCutResult = 7;
+  PBFiducialOffset offset = 8;
+}
+
+// message PBFiducialOffetsReport
+message PBFiducialOffetsReport {
+  float bladeToSensorXOld = 1;
+  float bladeToSensorXNew = 2;
+  float bladeToSensorYOld = 3;
+  float bladeToSensorYNew = 4;
+  float bladeToSensorXRam = 5;
+  float bladeToSensorYRam = 6;
+}
+
+// message PBFiducialScanNotification
+message PBFiducialScanNotification {
+  NativeModel.PBPoint scanPoint = 1;
+  NativeModel.PBPoint scanResult = 2;
+  int32 attemptNumber = 3;
+  int32 scanNumber = 4;
+  bool isBackwards = 5;
+  int32 scanStatus = 6;
+  NativeModel.PBPoint scanPointFromOriginal = 7;
+  NativeModel.PBPoint scanPointToOriginal = 8;
+  float cornerOffset = 9;
+  NativeModel.PBRect matClippingBox = 10;
+  bool isHorizontal = 11;
+  NativeModel.PBPoint scanPointFromActual = 12;
+  NativeModel.PBPoint scanPointToActual = 13;
+}
+
+// message PBMaterialSelected
+message PBMaterialSelected {
+  bool selected = 1;
+  double matHeight = 2;
+  bool matless = 3;
+  bool skipMatMeasure = 4;
+  int32 extraMatMeasurementTimesToRun = 5;
+  int32 matMode = 6;
+  bool forceFakeMatMeasurement = 7;
+  float customMeasureVelocity = 8;
+  float customMeasureAcceleration = 9;
+  int32 measureMode = 10;
+  float justInTimeMeasureIncrement = 11;
+  double matWidth = 12;
+  Diagnostic diagnostic = 13;
+  PBMachineMargins machineMargins = 14;
+  double prescribedMatHeightInches = 15;
+  float ptcMaterialWidth = 16;
+  float ptcMaterialHeight = 17;
+}
+
+// message PBSortingDistances
+message PBSortingDistances {
+  double totalMoveDistancePt = 1;
+  double totalMoveDistanceInch = 3;
+  repeated PBSortingDistanceNode moveDistances = 5;
+  double cumulativeCutWidthPt = 8;
+  double cumulativeCutHeightPt = 9;
+  double cumulativeCutAreaPt = 10;
+  double cumulativeCutLengthPt = 11;
+  double cumulativeCutXPt = 12;
+  double cumulativeCutYPt = 13;
+}
+
+// message PBSortingDistanceNode
+message PBSortingDistanceNode {
+  NativeModel.PBPoint fromPoint = 1;
+  NativeModel.PBPoint toPoint = 2;
+  double moveDistancePt = 3;
+  double moveDistanceInch = 5;
+}
+
+// message PBMarginPadding
+message PBMarginPadding {
+  float top = 1;
+  float bottom = 2;
+  float left = 3;
+  float right = 4;
+}
+
+// message PBMachineMargins
+message PBMachineMargins {
+  bool useThisInfo = 1;
+  PBMarginPadding matMargin = 2;
+  PBMarginPadding matPadding = 3;
+  PBMarginPadding matlessMargin = 4;
+  PBMarginPadding matlessPadding = 5;
+}
+

@@ -140,47 +140,63 @@ fn push_mat_events(stdout: &mut impl Write, h: Option<i64>) {
 /// Drive the simulated machine through the mat-cut interaction:
 /// 133 (material) -> 135 (tool array) -> 110/111 (mat) -> 115 (wait GO)
 /// -> 117 + 701/704/705 + 710 progress + 727 (cut).
-/// The app's answers (134/136, path data) arrive on stdin and set flags;
-/// bounded waits keep the flow moving even when nobody answers.
+/// REACTIVE: the flow waits for the app's answers (134 material, 136 tool
+/// info, 719 load press, 720 GO press) before advancing; the timeouts are
+/// only a fallback so an unattended run still completes.
 fn spawn_interaction_flow(
     out: Arc<Mutex<std::io::Stdout>>,
     h: Option<i64>,
     mat_selected: Arc<AtomicBool>,
     tool_info: Arc<AtomicBool>,
+    load_pressed: Arc<AtomicBool>,
     cut_started: Arc<AtomicBool>,
+    flow_active: Arc<AtomicBool>,
 ) {
     std::thread::spawn(move || {
+        flow_active.store(true, Ordering::SeqCst);
         let sleep = |ms: u64| std::thread::sleep(std::time::Duration::from_millis(ms));
         let push = |st: i32| {
             let mut o = out.lock().unwrap();
             respond_status_only(&mut *o, st, None, h);
         };
+        let wait_for = |flag: &AtomicBool, secs: u64| -> bool {
+            for _ in 0..secs {
+                if flag.load(Ordering::SeqCst) {
+                    return true;
+                }
+                sleep(1000);
+            }
+            false
+        };
         push(RI_WAITING_ON_MATERIAL); // 133
-        for _ in 0..15 {
-            if mat_selected.load(Ordering::SeqCst) {
-                break;
-            }
-            sleep(1000);
-        }
+        // The user picks the material in the dialog; the app answers 134.
+        // Long wait — this is where a live user spends their time.
+        let got_mat = wait_for(&mat_selected, 300);
+        log(&format!("sim: material step done (134 received: {})", got_mat));
         push(RI_SEND_TOOL_ARRAY); // 135
-        for _ in 0..8 {
-            if tool_info.load(Ordering::SeqCst) {
-                break;
-            }
-            sleep(1000);
-        }
+        wait_for(&tool_info, 90); // app answers 136 on its own
         push(RI_WAIT_ON_MAT_LOAD); // 110
-        sleep(800);
+        // The user presses the (virtual) LOAD button -> app sends 719.
+        let got_load = wait_for(&load_pressed, 45);
+        log(&format!("sim: load step done (719 received: {})", got_load));
+        sleep(500);
         push(RI_MAT_LOADED); // 111
         sleep(500);
         push(RI_WAIT_ON_GO); // 115 -> WAITING_ON_GO UI (flashing GO button)
-        for _ in 0..12 {
+        // The user presses GO -> app sends 720 (main loop starts the cut
+        // immediately); otherwise auto-cut after the fallback window.
+        let mut cut = false;
+        for _ in 0..60 {
             if cut_started.load(Ordering::SeqCst) {
-                return;
+                cut = true;
+                break;
             }
             sleep(1000);
         }
-        run_cut_sequence(&out, h, &cut_started);
+        if !cut {
+            run_cut_sequence(&out, h, &cut_started);
+        }
+        flow_active.store(false, Ordering::SeqCst);
     });
 }
 
@@ -219,7 +235,13 @@ fn run_cut_sequence(out: &Arc<Mutex<std::io::Stdout>>, h: Option<i64>, started: 
     }
     sleep(1000);
     push(RI_MATCUT_COMPLETE_SUCCESS); // 727 -> CUT_COMPLETE_SUCCESS
-    log("sim: cut sequence done (727)");
+    // The machine now unloads the mat: wait-on-unload, then unloaded. Without
+    // these the app stays on the last progress percent ("stuck at 90%").
+    sleep(2000);
+    push(RI_WAIT_ON_MAT_UNLOAD); // 113 -> WAITING_ON_UNLOAD UI
+    sleep(3000);
+    push(RI_MAT_UNLOADED); // 112 -> MAT_UNLOADED, cut done
+    log("sim: cut sequence done (727+113+112)");
 }
 
 fn main() {
@@ -239,9 +261,11 @@ fn main() {
 
     let mat_selected = Arc::new(AtomicBool::new(false));
     let tool_info = Arc::new(AtomicBool::new(false));
+    let load_pressed = Arc::new(AtomicBool::new(false));
     let cut_started = Arc::new(AtomicBool::new(false));
+    let flow_active = Arc::new(AtomicBool::new(false));
+    let mut device_opened = false;
     let mut last_handle: Option<i64> = None;
-    let mut flow_spawned = false;
 
     loop {
         let n = match stdin.read(&mut chunk) {
@@ -274,6 +298,11 @@ fn main() {
                 if st == RI_TOOL_INFO_RECEIVED {
                     tool_info.store(true, Ordering::SeqCst);
                 }
+                if st == RI_MATCUT_SIMULATE_LOAD {
+                    // User pressed the (virtual) LOAD button: the flow moves
+                    // on to the mat-loaded status.
+                    load_pressed.store(true, Ordering::SeqCst);
+                }
                 let mut pb = Vec::new();
                 put_tag(&mut pb, F_SUCCESS);
                 pb.push(1);
@@ -286,12 +315,8 @@ fn main() {
                 let mut o = out.lock().unwrap();
                 send(&mut *o, &pb);
                 drop(o);
-                if matches!(
-                    st,
-                    RI_MATCUT_SIMULATE_LOAD
-                        | RI_MATCUT_SIMULATE_CRICUT
-                        | RI_MATCUT_SIMULATE_PAUSE
-                ) {
+                if st == RI_MATCUT_SIMULATE_CRICUT {
+                    // User pressed GO: start the cut immediately.
                     run_cut_sequence(&out, last_handle, &cut_started);
                 }
                 continue;
@@ -310,6 +335,27 @@ fn main() {
                     // closes the enumeration empty and the later lists are dropped.
                     log(&format!("ma{} ENUMERATE -> devices [{}]", ma.unwrap(), id.serial));
                     respond_devices(&mut *o, &id, RI_SINGLE_DEVICE_CONNECTED, ma, handle);
+                    // ma37 after the device was opened and no flow is running:
+                    // the app is (re)connecting — re-arm the interaction flow.
+                    // Without this a completed flow leaves the cut page spinning
+                    // forever on "Chargement des outils et du matériau".
+                    if matches!(ma, Some(37)) && device_opened && !flow_active.load(Ordering::SeqCst)
+                    {
+                        log("ma37 re-arm: respawning interaction flow");
+                        mat_selected.store(false, Ordering::SeqCst);
+                        tool_info.store(false, Ordering::SeqCst);
+                        load_pressed.store(false, Ordering::SeqCst);
+                        cut_started.store(false, Ordering::SeqCst);
+                        spawn_interaction_flow(
+                            out.clone(),
+                            handle,
+                            mat_selected.clone(),
+                            tool_info.clone(),
+                            load_pressed.clone(),
+                            cut_started.clone(),
+                            flow_active.clone(),
+                        );
+                    }
                 }
                 Some(12) => {
                     // STARTUP_BRIDGE: riStartSuccess.
@@ -321,14 +367,23 @@ fn main() {
                     log(&format!("ma40 OPEN -> {} success", id.serial));
                     respond_status_only(&mut *o, RI_OPENING_DEVICE, Some(40), handle);
                     respond_open_success(&mut *o, &id, Some(40), handle);
-                    if !flow_spawned {
-                        flow_spawned = true;
+                    device_opened = true;
+                    // A new interaction: reset the per-cut state and run the
+                    // flow from the material step — unless a re-armed flow is
+                    // already running (an ma37 may have preceded this OPEN).
+                    if !flow_active.load(Ordering::SeqCst) {
+                        mat_selected.store(false, Ordering::SeqCst);
+                        tool_info.store(false, Ordering::SeqCst);
+                        load_pressed.store(false, Ordering::SeqCst);
+                        cut_started.store(false, Ordering::SeqCst);
                         spawn_interaction_flow(
                             out.clone(),
                             handle,
                             mat_selected.clone(),
                             tool_info.clone(),
+                            load_pressed.clone(),
                             cut_started.clone(),
+                            flow_active.clone(),
                         );
                     }
                 }
@@ -358,14 +413,20 @@ fn main() {
                         ));
                         respond_status_only(&mut *o, RI_OPENING_DEVICE, Some(40), handle);
                         respond_open_success(&mut *o, &id, Some(40), handle);
-                        if !flow_spawned {
-                            flow_spawned = true;
+                        device_opened = true;
+                        if !flow_active.load(Ordering::SeqCst) {
+                            mat_selected.store(false, Ordering::SeqCst);
+                            tool_info.store(false, Ordering::SeqCst);
+                            load_pressed.store(false, Ordering::SeqCst);
+                            cut_started.store(false, Ordering::SeqCst);
                             spawn_interaction_flow(
                                 out.clone(),
                                 handle,
                                 mat_selected.clone(),
                                 tool_info.clone(),
+                                load_pressed.clone(),
                                 cut_started.clone(),
+                                flow_active.clone(),
                             );
                         }
                     } else {

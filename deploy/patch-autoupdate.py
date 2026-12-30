@@ -123,6 +123,27 @@ PICKER_RULES = [
          frm=b"!1", to=b"!0"),
 ]
 
+# Virtual-button fix. The app computes the virtual LOAD/GO/PAUSE callbacks with
+# a lodash get() over a 4-element path (bM$1(A$2({},s),cP$1) etc.), which walks
+# s.virtualGo.virtualLoad... and always yields undefined — so the UI's button
+# presses never reach the bridge (no 719/720 messages). Use the deviceOpen
+# payload object directly: it carries the virtualGo/virtualLoad/virtualPause/
+# resetPTCCalibration callbacks added by ConnectionMessageService.
+VBTN_RULES = [
+    dict(label="virtualButtons from payload (mat-cut)",
+         on=rb"this\._virtualButtons=bM\$1\(A\$2\(\{\},s\),cP\$1\)",
+         off=rb"this\._virtualButtons=s,",
+         full=True, to=b"this._virtualButtons=s"),
+    dict(label="virtualButtons from payload (calibration)",
+         on=rb"this\._virtualButtons=bM\$1\(e,cP\$1\)",
+         off=rb"this\._virtualButtons=e,",
+         full=True, to=b"this._virtualButtons=e"),
+    dict(label="store virtualButtons from payload",
+         on=rb"this\._machineConnectionStore\.setVirtualButtons\(bM\(A\(\{\},l\),cP\)\)",
+         off=rb"this\._machineConnectionStore\.setVirtualButtons\(l\),",
+         full=True, to=b"this._machineConnectionStore.setVirtualButtons(l)"),
+]
+
 # Pricing-region fix. apis.cricut.com/pricing/v1 only accepts "cricut-us" and "cricut-ca";
 # every other region slug (the app sends "cricut-fr" for French accounts) answers HTTP 400,
 # so getDesignBySizePricingByRegion fails, CanvasPricingStateService logs
@@ -415,6 +436,8 @@ def main():
                     help="also record the machine-connection decisions into window.__CD (--tree only)")
     ap.add_argument("--fastload", action="store_true",
                     help="also make the home picker race the registered list without waiting for a scan")
+    ap.add_argument("--vbtn", action="store_true",
+                    help="also make the virtual LOAD/GO buttons pass their callbacks through (ds-bridge)")
     args = ap.parse_args()
 
     rules = (UPDATE_RULES + GATE_RULES + PRICING_RULES
@@ -423,6 +446,7 @@ def main():
              + (MACHINE_RULES if args.unlock else [])
              + (DIAGNOSTIC_RULES if args.diagnostics else [])
              + (PICKER_RULES if args.fastload else [])
+             + (VBTN_RULES if args.vbtn else [])
              + (OBSERVE_RULES if args.observe else []))
 
     if args.observe and not args.tree:

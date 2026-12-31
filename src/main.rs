@@ -449,7 +449,7 @@ fn arg_after(args: &[String], name: &str) -> Option<String> {
 /// RFCOMM shim, run the encrypted handshake, poll status/interface/position,
 /// then stream a small test job and log everything the machine reports.
 /// Exits with the result code; no app-protocol traffic involved.
-fn machine_test(shim: &str, mac: &str, channel: u16) -> i32 {
+fn machine_test(shim: &str, mac: &str, channel: u16, probe: Option<&str>) -> i32 {
     log(&format!("machine test: shim={} addr={} ch={}", shim, mac, channel));
     let mut transport = link::BleTransport {
         program: shim.to_string(),
@@ -490,6 +490,28 @@ fn machine_test(shim: &str, mac: &str, channel: u16) -> i32 {
         }
     };
     log("machine test: session established");
+
+    // Probe mode: send comma-separated hex frames in this session, logging
+    // each reply. Slow replies surface on the NEXT request's drain, so
+    // interleaving status frames is informative.
+    if let Some(spec) = probe {
+        for frame_hex in spec.split(',') {
+            let body: Vec<u8> = frame_hex
+                .split_whitespace()
+                .filter_map(|w| u8::from_str_radix(w, 16).ok())
+                .collect();
+            if body.is_empty() {
+                continue;
+            }
+            log(&format!("probe >> {}", hex(&body)));
+            match runner.request(&body, &mut on_event) {
+                Some(reply) => log(&format!("probe << {} ({} B)", hex(&reply), reply.len())),
+                None => log("probe << NO REPLY (3s)"),
+            }
+        }
+        log("machine test: probe done");
+        return 0;
+    }
 
     for i in 1..=3 {
         match runner.status(&mut on_event) {
@@ -558,7 +580,8 @@ fn main() {
                     })
                     .unwrap_or_else(|| "maker-rfcomm-shim".to_string())
             });
-        std::process::exit(machine_test(&shim, &mac, channel));
+        let probe = arg_after(&args, "--probe");
+        std::process::exit(machine_test(&shim, &mac, channel, probe.as_deref()));
     }
 
     let id = Identity::from_env();

@@ -67,6 +67,7 @@ impl Runner {
             job::machine_state(job.clamp, job.pressure),
             job::GEOMETRY.to_vec(),
             vec![op::BEGIN_DRAW, 0, 0, 0],
+            job::orient_blade(),
         ];
         for frame in setup {
             let opcode = frame[0];

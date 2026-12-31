@@ -510,8 +510,11 @@ fn machine_test(shim: &str, mac: &str, channel: u16) -> i32 {
         std::thread::sleep(Duration::from_secs(2));
     }
 
-    // A 1-inch square near the mat origin.
-    let job = parse_svg_job(b"M 1 1 L 2 1 L 2 2 L 1 2 Z", job::Clamp::Blade);
+    // A 1-inch square starting at (1, 1) inch — parse_svg_job takes mm.
+    let job = parse_svg_job(
+        b"M 25.4 25.4 L 50.8 25.4 L 50.8 50.8 L 25.4 50.8 Z",
+        job::Clamp::Blade,
+    );
     log(&format!(
         "machine test: streaming {}-point test job",
         job.points.len()

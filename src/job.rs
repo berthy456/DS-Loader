@@ -55,6 +55,13 @@ pub fn machine_state(clamp: Clamp, pressure: u16) -> Vec<u8> {
     v
 }
 
+/// Blade orientation move, verbatim from the joy capture: the machine NAKs
+/// MULTI_DRAW_VECTOR ("01 43 05 09 ff ...") without it — the sequence there is
+/// BEGIN_DRAW, ORIENT_BLADE, then vectors.
+pub fn orient_blade() -> Vec<u8> {
+    vec![0x76, 0x32, 0x31, 0x0d, 0x23, 0x00, 0x00, 0x00, 0x3e]
+}
+
 pub fn vector_frame(points: &[&Point]) -> Vec<u8> {
     let mut v = vec![op::MULTI_DRAW_VECTOR];
     for p in points {
@@ -71,6 +78,7 @@ pub fn frames(job: &Job) -> Vec<Vec<u8>> {
         GEOMETRY.to_vec(),
         vec![op::BEGIN_DRAW, 0, 0, 0],
     ];
+    out.push(orient_blade());
     for chunk in job.points.chunks(op::VECTORS_PER_FRAME) {
         let refs: Vec<&Point> = chunk.iter().collect();
         out.push(vector_frame(&refs));

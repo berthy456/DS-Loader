@@ -57,6 +57,139 @@ fn hex(b: &[u8]) -> String {
     s
 }
 
+/// The 703 path-data wrapper (field 22) nests the SVG inside a small binary
+/// envelope whose layout varies with the fiducial-id varint size. The
+/// pathData itself is a length-delimited 0x12 field of printable ASCII that
+/// starts with the first moveto — locate it by content, not by exact wrapper
+/// layout.
+fn extract_svg(content: &[u8]) -> Option<&[u8]> {
+    let mut i = 0;
+    while i + 1 < content.len() {
+        if content[i] == 0x12 {
+            // varint length at i+1
+            let mut l = 0usize;
+            let mut s = 0;
+            let mut j = i + 1;
+            while j < content.len() {
+                let c = content[j];
+                j += 1;
+                l |= ((c & 0x7f) as usize) << s;
+                if c & 0x80 == 0 {
+                    break;
+                }
+                s += 7;
+            }
+            if l > 10 && j + l <= content.len() && content[j] == b'M' {
+                let body = &content[j..j + l];
+                let printable = body
+                    .iter()
+                    .filter(|b| b.is_ascii_graphic() || *b == b' ')
+                    .count();
+                if printable * 100 / l > 99 {
+                    return Some(body);
+                }
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Parse an SVG path ("M x y L x y ... C x1 y1 x2 y2 x y ... Z", millimetres)
+/// into machine job points. The Maker takes inches — same convention as
+/// inkcut's wire.move_message (x/25.4, y/25.4, no axis flip). Cubics are
+/// flattened to 8 line segments per curve (VECTOR_LINE only draws lines;
+/// 8 segments is well below the blade resolution).
+fn parse_svg_job(svg: &[u8], clamp: job::Clamp) -> job::Job {
+    const MM: f32 = 25.4;
+    let s = String::from_utf8_lossy(svg);
+    let b: Vec<u8> = s.as_bytes().to_vec();
+    let mut pts: Vec<job::Point> = Vec::new();
+    let mut i = 0usize;
+    let mut cur: (f32, f32) = (0.0, 0.0);
+    let mut start: (f32, f32) = (0.0, 0.0);
+
+    // Consume the next number at *i (skipping separators); None at end.
+    fn next_num(b: &[u8], i: &mut usize) -> Option<f32> {
+        while *i < b.len()
+            && !matches!(b[*i], b'0'..=b'9' | b'.' | b'-' | b'+' | b'e' | b'E')
+        {
+            *i += 1;
+        }
+        let st = *i;
+        while *i < b.len()
+            && (b[*i].is_ascii_digit() || matches!(b[*i], b'.' | b'-' | b'+' | b'e' | b'E'))
+        {
+            *i += 1;
+        }
+        if *i == st {
+            return None;
+        }
+        std::str::from_utf8(&b[st..*i]).ok()?.parse::<f32>().ok()
+    }
+
+    while i < b.len() {
+        let c = b[i];
+        if !matches!(c, b'M' | b'm' | b'L' | b'l' | b'C' | b'c' | b'Z' | b'z') {
+            i += 1;
+            continue;
+        }
+        i += 1;
+        let rel = c.is_lowercase();
+        match c.to_ascii_uppercase() {
+            b'M' => {
+                if let (Some(x), Some(y)) = (next_num(&b, &mut i), next_num(&b, &mut i)) {
+                    let (x, y) = (x / MM, y / MM);
+                    cur = if rel { (cur.0 + x, cur.1 + y) } else { (x, y) };
+                    start = cur;
+                    pts.push(job::Point { x: cur.0, y: cur.1, down: false });
+                }
+            }
+            b'L' => {
+                if let (Some(x), Some(y)) = (next_num(&b, &mut i), next_num(&b, &mut i)) {
+                    let (x, y) = (x / MM, y / MM);
+                    cur = if rel { (cur.0 + x, cur.1 + y) } else { (x, y) };
+                    pts.push(job::Point { x: cur.0, y: cur.1, down: true });
+                }
+            }
+            b'C' => {
+                let mut v = [0f32; 6];
+                let mut ok = true;
+                for k in 0..6 {
+                    match next_num(&b, &mut i) {
+                        Some(x) => v[k] = x / MM,
+                        None => {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+                if ok {
+                    let (p0, p1, p2, p3) =
+                        (cur, (v[0], v[1]), (v[2], v[3]), (v[4], v[5]));
+                    let end = if rel { (cur.0 + p3.0, cur.1 + p3.1) } else { p3 };
+                    for k in 1..=8 {
+                        let t = k as f32 / 8.0;
+                        let u = 1.0 - t;
+                        let x = u * u * u * p0.0 + 3.0 * u * u * t * p1.0
+                            + 3.0 * u * t * t * p2.0 + t * t * t * end.0;
+                        let y = u * u * u * p0.1 + 3.0 * u * u * t * p1.1
+                            + 3.0 * u * t * t * p2.1 + t * t * t * end.1;
+                        pts.push(job::Point { x, y, down: true });
+                    }
+                    cur = end;
+                }
+            }
+            b'Z' => {
+                pts.push(job::Point { x: start.0, y: start.1, down: true });
+                cur = start;
+            }
+            _ => {}
+        }
+    }
+    job::Job { clamp, pressure: 120, points: pts }
+}
+
 struct Identity {
     serial: String,
     mac: String,
@@ -329,6 +462,8 @@ fn main() {
     let flow_idle = Arc::new(AtomicBool::new(true));
     let arm = Arc::new(AtomicBool::new(false));
     let mut device_opened = false;
+    // Clamp selection from the 136 job frame (tool name contains "blade").
+    let mut blade_tool = true;
     let mut last_handle: Option<i64> = None;
 
     loop {
@@ -375,6 +510,50 @@ fn main() {
                 }
                 if st == RI_TOOL_INFO_RECEIVED {
                     tool_info.store(true, Ordering::SeqCst);
+                    // Pick the clamp from the tool name in the job frame.
+                    if let Some(p) = plain.as_ref() {
+                        let low: Vec<u8> =
+                            p.iter().map(|x| x.to_ascii_lowercase()).collect();
+                        blade_tool = low.windows(5).any(|w| w == b"blade");
+                    }
+                }
+                if st == RI_MATCUT_PATH_DATA {
+                    // Path-data upload: pull the SVG out of the field-22
+                    // wrapper, parse it to machine points (mm -> inches) and
+                    // log. Real mode will stream job::frames to the machine;
+                    // the sim cut runs on its own timeline.
+                    if let Some(p) = plain.as_ref() {
+                        match find_len_field(p, 22) {
+                            Some(content) => match extract_svg(&content) {
+                                Some(svg) => {
+                                    let clamp = if blade_tool {
+                                        job::Clamp::Blade
+                                    } else {
+                                        job::Clamp::Pen
+                                    };
+                                    let j = parse_svg_job(svg, clamp);
+                                    let (mut minx, mut miny) = (f32::MAX, f32::MAX);
+                                    let (mut maxx, mut maxy) = (f32::MIN, f32::MIN);
+                                    for pt in &j.points {
+                                        minx = minx.min(pt.x);
+                                        miny = miny.min(pt.y);
+                                        maxx = maxx.max(pt.x);
+                                        maxy = maxy.max(pt.y);
+                                    }
+                                    log(&format!(
+                                        "703 path data: {} svg bytes -> {} points, {:.2}x{:.2} in, clamp={:?}",
+                                        svg.len(),
+                                        j.points.len(),
+                                        maxx - minx,
+                                        maxy - miny,
+                                        j.clamp
+                                    ));
+                                }
+                                None => log("703 path data: no SVG found in field 22"),
+                            },
+                            None => log("703 path data: no field 22"),
+                        }
+                    }
                 }
                 if st == RI_MATCUT_SIMULATE_LOAD {
                     // User pressed the (virtual) LOAD button: the flow moves
@@ -538,4 +717,56 @@ fn main() {
         }
     }
     log("ds-bridge: stdin closed, exiting");
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_svg_moves_lines_and_closes() {
+        let j =
+            parse_svg_job(b"M 0.0 58.175 L 10.0 58.175 L 10.0 10.0 Z", job::Clamp::Blade);
+        assert_eq!(j.points.len(), 4); // move + 2 lines + close
+        assert!(!j.points[0].down);
+        assert!(j.points[1].down && j.points[2].down && j.points[3].down);
+        assert!(j.points[0].x.abs() < 1e-6);
+        assert!((j.points[0].y - 58.175 / 25.4).abs() < 1e-4);
+        assert!((j.points[1].x - 10.0 / 25.4).abs() < 1e-4);
+        // the close returns to the contour start
+        assert!((j.points[3].x - j.points[0].x).abs() < 1e-6);
+        assert!((j.points[3].y - j.points[0].y).abs() < 1e-6);
+    }
+
+    #[test]
+    fn parse_svg_cubic_flattens_to_eight_segments() {
+        let j = parse_svg_job(b"M 0.0 0.0 C 1.0 2.0 3.0 4.0 5.0 6.0", job::Clamp::Blade);
+        assert_eq!(j.points.len(), 9); // move + 8 curve segments
+        let last = j.points[8];
+        assert!(last.down);
+        assert!((last.x - 5.0 / 25.4).abs() < 1e-4);
+        assert!((last.y - 6.0 / 25.4).abs() < 1e-4);
+    }
+
+    #[test]
+    fn extract_svg_finds_pathdata_in_wrapper() {
+        // [17 52 b0 17 08 <varint -1>] 12 <len> <svg> 22 04 NONE
+        let svg = b"M 0.0 58.175 L 1.0 2.0 Z";
+        let mut content: Vec<u8> = vec![0x17, 0x52, 0xb0, 0x17, 0x08];
+        content.extend_from_slice(&[0xff; 9]);
+        content.push(0x01);
+        content.push(0x12);
+        content.push(svg.len() as u8);
+        content.extend_from_slice(svg);
+        content.extend_from_slice(b"\x22\x04NONE");
+        let got = extract_svg(&content).expect("svg");
+        assert_eq!(got, svg);
+    }
+
+    #[test]
+    fn job_frames_encode_without_panic() {
+        let j = parse_svg_job(b"M 0.0 0.0 L 25.4 0.0 Z", job::Clamp::Blade);
+        let frames = job::frames(&j);
+        assert!(frames.len() >= 4); // machine state, geometry, begin, vectors, end
+        assert!(frames.iter().all(|f| !f.is_empty()));
+    }
 }

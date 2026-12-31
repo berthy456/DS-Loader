@@ -78,6 +78,7 @@ pub const RI_TOOL_INFO_RECEIVED: i32 = 136;
 // MATCUT interaction.
 pub const RI_MATCUT: i32 = 700;
 pub const RI_MATCUT_NEED_PATH_DATA: i32 = 701;
+pub const RI_MATCUT_PATH_DATA: i32 = 703;
 pub const RI_MATCUT_PROCESSING_PATH_DATA: i32 = 704;
 pub const RI_MATCUT_PROCESSING_PATH_DATA_COMPLETE: i32 = 705;
 pub const RI_MATCUT_SET_PROGRESS: i32 = 710;
@@ -272,6 +273,36 @@ pub fn find_varint_field(plain: &[u8], field: u16) -> Option<i64> {
             }
             2 => {
                 let (l, n) = read_varint(plain, i)?;
+                i += n + l as usize;
+            }
+            5 => i += 4,
+            1 => i += 8,
+            _ => return None,
+        }
+        if i > plain.len() {
+            return None;
+        }
+    }
+    None
+}
+
+/// Read a top-level length-delimited field (e.g. field 22 = the 703
+/// path-data wrapper) from a protobuf body. Returns the field's bytes.
+pub fn find_len_field(plain: &[u8], field: u16) -> Option<Vec<u8>> {
+    let mut i = 0;
+    while i < plain.len() {
+        let (tag, n) = read_varint(plain, i)?;
+        i += n;
+        match tag & 7 {
+            0 => {
+                let (_, n) = read_varint(plain, i)?;
+                i += n;
+            }
+            2 => {
+                let (l, n) = read_varint(plain, i)?;
+                if (tag >> 3) as u16 == field && i + n + l as usize <= plain.len() {
+                    return Some(plain[i + n..i + n + l as usize].to_vec());
+                }
                 i += n + l as usize;
             }
             5 => i += 4,

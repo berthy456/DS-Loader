@@ -188,6 +188,7 @@ fn spawn_interaction_flow(
             while !arm.swap(false, Ordering::SeqCst) {
                 sleep(250);
             }
+            log("cycle: pushing 133");
             push(RI_WAITING_ON_MATERIAL); // 133
             // The user picks the material in the dialog; the app answers 134.
             // Long wait — this is where a live user spends their time. Re-push
@@ -445,13 +446,17 @@ fn main() {
                     // flow is already running, re-push 133 and reset the
                     // per-cut state so its material step restarts cleanly.
                     arm.store(true, Ordering::SeqCst);
+                    log(&format!(
+                        "ma40: flow_active={} -> {}",
+                        flow_active.load(Ordering::SeqCst),
+                        if flow_active.load(Ordering::SeqCst) { "re-push 133" } else { "spawn flow" }
+                    ));
                     if flow_active.load(Ordering::SeqCst) {
                         mat_selected.store(false, Ordering::SeqCst);
                         tool_info.store(false, Ordering::SeqCst);
                         load_pressed.store(false, Ordering::SeqCst);
                         cut_started.store(false, Ordering::SeqCst);
-                        let mut o2 = out.lock().unwrap();
-                        respond_status_only(&mut *o2, RI_WAITING_ON_MATERIAL, None, handle);
+                        respond_status_only(&mut *o, RI_WAITING_ON_MATERIAL, None, handle);
                     } else {
                         mat_selected.store(false, Ordering::SeqCst);
                         tool_info.store(false, Ordering::SeqCst);
@@ -502,8 +507,7 @@ fn main() {
                             tool_info.store(false, Ordering::SeqCst);
                             load_pressed.store(false, Ordering::SeqCst);
                             cut_started.store(false, Ordering::SeqCst);
-                            let mut o2 = out.lock().unwrap();
-                            respond_status_only(&mut *o2, RI_WAITING_ON_MATERIAL, None, handle);
+                            respond_status_only(&mut *o, RI_WAITING_ON_MATERIAL, None, handle);
                         } else {
                             mat_selected.store(false, Ordering::SeqCst);
                             tool_info.store(false, Ordering::SeqCst);

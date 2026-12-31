@@ -153,6 +153,12 @@ fn push_mat_events(stdout: &mut impl Write, h: Option<i64>) {
 /// REACTIVE: the flow waits for the app's answers (134 material, 136 tool
 /// info, 719 load press, 720 GO press) before advancing; the timeouts are
 /// only a fallback so an unattended run still completes.
+///
+/// One long-lived thread per device: it loops forever, waiting on `arm`.
+/// `flow_active` = thread alive (set once, never cleared); `flow_idle` =
+/// the thread is between cycles (waiting on arm). The main loop uses
+/// flow_idle to decide whether an app message (134/ma37) can wake the
+/// flow — a cycle already in progress consumes the message itself.
 fn spawn_interaction_flow(
     out: Arc<Mutex<std::io::Stdout>>,
     h: Option<i64>,
@@ -161,6 +167,7 @@ fn spawn_interaction_flow(
     load_pressed: Arc<AtomicBool>,
     cut_started: Arc<AtomicBool>,
     flow_active: Arc<AtomicBool>,
+    flow_idle: Arc<AtomicBool>,
     arm: Arc<AtomicBool>,
 ) {
     std::thread::spawn(move || {
@@ -185,9 +192,11 @@ fn spawn_interaction_flow(
         // The 133 push arms the app's _selectMaterial callback
         // (waitingOnMaterial interaction callback), so every cycle re-arms it.
         loop {
+            flow_idle.store(true, Ordering::SeqCst);
             while !arm.swap(false, Ordering::SeqCst) {
                 sleep(250);
             }
+            flow_idle.store(false, Ordering::SeqCst);
             log("cycle: pushing 133");
             push(RI_WAITING_ON_MATERIAL); // 133
             // The user picks the material in the dialog; the app answers 134.
@@ -314,6 +323,10 @@ fn main() {
     let load_pressed = Arc::new(AtomicBool::new(false));
     let cut_started = Arc::new(AtomicBool::new(false));
     let flow_active = Arc::new(AtomicBool::new(false));
+    // idle = the (long-lived) flow thread is waiting between cycles; the flow
+    // thread owns this flag. Starts true: the re-arm paths are additionally
+    // gated on device_opened, which is only set once a flow thread exists.
+    let flow_idle = Arc::new(AtomicBool::new(true));
     let arm = Arc::new(AtomicBool::new(false));
     let mut device_opened = false;
     let mut last_handle: Option<i64> = None;
@@ -345,25 +358,19 @@ fn main() {
                 ));
                 if st == RI_MATERIAL_SELECTED {
                     mat_selected.store(true, Ordering::SeqCst);
-                    // The app selected a material while no flow is running
-                    // (e.g. the mat-cut store came up empty and a previous
-                    // flow died on its fallback): re-arm from the tool step.
-                    if device_opened && !flow_active.load(Ordering::SeqCst) {
-                        arm.store(true, Ordering::SeqCst);
-                        log("134 re-arm: respawning interaction flow");
+                    // The app selected a material while the machine idles
+                    // between cycles (e.g. it answered 134 after a navigation
+                    // without a fresh device open): wake the idle flow so the
+                    // cycle advances (133 re-arm, then straight on to 135 —
+                    // mat_selected is kept true so the material step exits at
+                    // once) instead of the cut page spinning forever. A cycle
+                    // already in progress consumes the flag itself.
+                    if device_opened && flow_idle.load(Ordering::SeqCst) {
+                        log("134 re-arm (idle): waking interaction flow");
                         tool_info.store(false, Ordering::SeqCst);
                         load_pressed.store(false, Ordering::SeqCst);
                         cut_started.store(false, Ordering::SeqCst);
-                        spawn_interaction_flow(
-                            out.clone(),
-                            handle,
-                            mat_selected.clone(),
-                            tool_info.clone(),
-                            load_pressed.clone(),
-                            cut_started.clone(),
-                            flow_active.clone(),
-                            arm.clone(),
-                        );
+                        arm.store(true, Ordering::SeqCst);
                     }
                 }
                 if st == RI_TOOL_INFO_RECEIVED {
@@ -406,28 +413,18 @@ fn main() {
                     // closes the enumeration empty and the later lists are dropped.
                     log(&format!("ma{} ENUMERATE -> devices [{}]", ma.unwrap(), id.serial));
                     respond_devices(&mut *o, &id, RI_SINGLE_DEVICE_CONNECTED, ma, handle);
-                    // ma37 after the device was opened and no flow is running:
-                    // the app is (re)connecting — re-arm the interaction flow.
-                    // Without this a completed flow leaves the cut page spinning
-                    // forever on "Chargement des outils et du matériau".
-                    if matches!(ma, Some(37)) && device_opened && !flow_active.load(Ordering::SeqCst)
-                    {
-                        log("ma37 re-arm: respawning interaction flow");
+                    // ma37 after the device was opened and the flow idles:
+                    // the app is (re)connecting — wake the flow for a fresh
+                    // interaction. Without this a completed flow leaves the cut
+                    // page spinning forever on "Chargement des outils et du
+                    // matériau". A cycle in progress keeps running.
+                    if matches!(ma, Some(37)) && device_opened && flow_idle.load(Ordering::SeqCst) {
+                        log("ma37 re-arm (idle): waking interaction flow");
                         mat_selected.store(false, Ordering::SeqCst);
                         tool_info.store(false, Ordering::SeqCst);
                         load_pressed.store(false, Ordering::SeqCst);
                         cut_started.store(false, Ordering::SeqCst);
                         arm.store(true, Ordering::SeqCst);
-                        spawn_interaction_flow(
-                            out.clone(),
-                            handle,
-                            mat_selected.clone(),
-                            tool_info.clone(),
-                            load_pressed.clone(),
-                            cut_started.clone(),
-                            flow_active.clone(),
-                            arm.clone(),
-                        );
                     }
                 }
                 Some(12) => {
@@ -447,8 +444,9 @@ fn main() {
                     // per-cut state so its material step restarts cleanly.
                     arm.store(true, Ordering::SeqCst);
                     log(&format!(
-                        "ma40: flow_active={} -> {}",
+                        "ma40: flow_active={} flow_idle={} -> {}",
                         flow_active.load(Ordering::SeqCst),
+                        flow_idle.load(Ordering::SeqCst),
                         if flow_active.load(Ordering::SeqCst) { "re-push 133" } else { "spawn flow" }
                     ));
                     if flow_active.load(Ordering::SeqCst) {
@@ -470,6 +468,7 @@ fn main() {
                             load_pressed.clone(),
                             cut_started.clone(),
                             flow_active.clone(),
+                            flow_idle.clone(),
                             arm.clone(),
                         );
                     }
@@ -495,8 +494,11 @@ fn main() {
                     };
                     if has_device_field(&plain) {
                         log(&format!(
-                            "ma40-equivalent OPEN (device field, {} bytes) -> success",
-                            payload.len()
+                            "ma40-equivalent OPEN (device field, {} bytes); flow_active={} flow_idle={} -> {}",
+                            payload.len(),
+                            flow_active.load(Ordering::SeqCst),
+                            flow_idle.load(Ordering::SeqCst),
+                            if flow_active.load(Ordering::SeqCst) { "re-push 133" } else { "spawn flow" }
                         ));
                         respond_status_only(&mut *o, RI_OPENING_DEVICE, Some(40), handle);
                         respond_open_success(&mut *o, &id, Some(40), handle);

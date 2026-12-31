@@ -757,6 +757,16 @@ fn spawn_machine_flow(
             if runner.is_none() {
                 runner = machine_connect(&cfg);
             }
+            // Report the machine state at open time: the monitoring hook —
+            // it says immediately whether the machine is ready, has a mat,
+            // or is latched in an error (e.g. err53 = X error limit).
+            if let Some(r) = runner.as_mut() {
+                let kind = r
+                    .status(&mut |ev: events::Event| log_event(&ev))
+                    .map(|x| status_kind(&x))
+                    .unwrap_or_else(|| "no-reply".to_string());
+                log(&format!("machine-flow: machine state at open: {}", kind));
+            }
 
             // --- material + tool steps: identical to the sim flow ---
             log("machine-flow: pushing 133");

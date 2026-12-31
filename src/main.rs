@@ -161,6 +161,7 @@ fn spawn_interaction_flow(
     load_pressed: Arc<AtomicBool>,
     cut_started: Arc<AtomicBool>,
     flow_active: Arc<AtomicBool>,
+    arm: Arc<AtomicBool>,
 ) {
     std::thread::spawn(move || {
         flow_active.store(true, Ordering::SeqCst);
@@ -178,29 +179,38 @@ fn spawn_interaction_flow(
             }
             false
         };
-        // Infinite: like the real machine, wait for the next cut after each
-        // completion. The 133 push is what arms the app's _selectMaterial
-        // callback (waitingOnMaterial interaction callback), so every cycle
-        // re-arms it.
+        // Cycles are user-driven: the machine idles between cuts and only
+        // starts a cycle when the app opens the device again (user pressing
+        // Make It -> ma40), or when a 134 arrives with no flow running.
+        // The 133 push arms the app's _selectMaterial callback
+        // (waitingOnMaterial interaction callback), so every cycle re-arms it.
         loop {
+            while !arm.swap(false, Ordering::SeqCst) {
+                sleep(250);
+            }
             push(RI_WAITING_ON_MATERIAL); // 133
             // The user picks the material in the dialog; the app answers 134.
             // Long wait — this is where a live user spends their time. Re-push
-            // 133 every 30s: the app only arms its _selectMaterial callback
-            // while the interaction is live, and the interaction may start
-            // long after this cycle began.
+            // 133 early and every 30s: the app only arms its _selectMaterial
+            // callback while the interaction is live, and the interaction may
+            // start a moment after this push.
             let mut got_mat = false;
             for t in 0..300u32 {
                 if mat_selected.load(Ordering::SeqCst) {
                     got_mat = true;
                     break;
                 }
-                if t % 30 == 29 {
+                if t == 5 || t % 30 == 29 {
                     push(RI_WAITING_ON_MATERIAL);
                 }
                 sleep(1000);
             }
             log(&format!("sim: material step done (134 received: {})", got_mat));
+            if !got_mat {
+                // Nobody picked a material: go idle instead of cutting alone.
+                log("sim: idle — no material selected, waiting for next Make It");
+                continue;
+            }
             mat_selected.store(false, Ordering::SeqCst);
             push(RI_SEND_TOOL_ARRAY); // 135
             wait_for(&tool_info, 90); // app answers 136 on its own
@@ -232,8 +242,9 @@ fn spawn_interaction_flow(
             push(RI_WAIT_ON_MAT_UNLOAD); // 113 -> WAITING_ON_UNLOAD UI
             sleep(3000);
             push(RI_MAT_UNLOADED); // 112 -> MAT_UNLOADED, cut done
-            log("sim: cut sequence done (727+113+112)");
-            sleep(3000);
+            log("sim: cut sequence done (727+113+112); idle until next Make It");
+            arm.store(false, Ordering::SeqCst);
+            sleep(1000);
         }
     });
 }
@@ -302,6 +313,7 @@ fn main() {
     let load_pressed = Arc::new(AtomicBool::new(false));
     let cut_started = Arc::new(AtomicBool::new(false));
     let flow_active = Arc::new(AtomicBool::new(false));
+    let arm = Arc::new(AtomicBool::new(false));
     let mut device_opened = false;
     let mut last_handle: Option<i64> = None;
 
@@ -336,6 +348,7 @@ fn main() {
                     // (e.g. the mat-cut store came up empty and a previous
                     // flow died on its fallback): re-arm from the tool step.
                     if device_opened && !flow_active.load(Ordering::SeqCst) {
+                        arm.store(true, Ordering::SeqCst);
                         log("134 re-arm: respawning interaction flow");
                         tool_info.store(false, Ordering::SeqCst);
                         load_pressed.store(false, Ordering::SeqCst);
@@ -348,6 +361,7 @@ fn main() {
                             load_pressed.clone(),
                             cut_started.clone(),
                             flow_active.clone(),
+                            arm.clone(),
                         );
                     }
                 }
@@ -402,6 +416,7 @@ fn main() {
                         tool_info.store(false, Ordering::SeqCst);
                         load_pressed.store(false, Ordering::SeqCst);
                         cut_started.store(false, Ordering::SeqCst);
+                        arm.store(true, Ordering::SeqCst);
                         spawn_interaction_flow(
                             out.clone(),
                             handle,
@@ -410,6 +425,7 @@ fn main() {
                             load_pressed.clone(),
                             cut_started.clone(),
                             flow_active.clone(),
+                            arm.clone(),
                         );
                     }
                 }
@@ -424,10 +440,19 @@ fn main() {
                     respond_status_only(&mut *o, RI_OPENING_DEVICE, Some(40), handle);
                     respond_open_success(&mut *o, &id, Some(40), handle);
                     device_opened = true;
-                    // A new interaction: reset the per-cut state and run the
-                    // flow from the material step — unless a re-armed flow is
-                    // already running (an ma37 may have preceded this OPEN).
-                    if !flow_active.load(Ordering::SeqCst) {
+                    // The app opened the device: either the user started a cut
+                    // (Make It) or the machine reconnected. Arm the flow; if a
+                    // flow is already running, re-push 133 and reset the
+                    // per-cut state so its material step restarts cleanly.
+                    arm.store(true, Ordering::SeqCst);
+                    if flow_active.load(Ordering::SeqCst) {
+                        mat_selected.store(false, Ordering::SeqCst);
+                        tool_info.store(false, Ordering::SeqCst);
+                        load_pressed.store(false, Ordering::SeqCst);
+                        cut_started.store(false, Ordering::SeqCst);
+                        let mut o2 = out.lock().unwrap();
+                        respond_status_only(&mut *o2, RI_WAITING_ON_MATERIAL, None, handle);
+                    } else {
                         mat_selected.store(false, Ordering::SeqCst);
                         tool_info.store(false, Ordering::SeqCst);
                         load_pressed.store(false, Ordering::SeqCst);
@@ -440,6 +465,7 @@ fn main() {
                             load_pressed.clone(),
                             cut_started.clone(),
                             flow_active.clone(),
+                            arm.clone(),
                         );
                     }
                 }
@@ -470,7 +496,15 @@ fn main() {
                         respond_status_only(&mut *o, RI_OPENING_DEVICE, Some(40), handle);
                         respond_open_success(&mut *o, &id, Some(40), handle);
                         device_opened = true;
-                        if !flow_active.load(Ordering::SeqCst) {
+                        arm.store(true, Ordering::SeqCst);
+                        if flow_active.load(Ordering::SeqCst) {
+                            mat_selected.store(false, Ordering::SeqCst);
+                            tool_info.store(false, Ordering::SeqCst);
+                            load_pressed.store(false, Ordering::SeqCst);
+                            cut_started.store(false, Ordering::SeqCst);
+                            let mut o2 = out.lock().unwrap();
+                            respond_status_only(&mut *o2, RI_WAITING_ON_MATERIAL, None, handle);
+                        } else {
                             mat_selected.store(false, Ordering::SeqCst);
                             tool_info.store(false, Ordering::SeqCst);
                             load_pressed.store(false, Ordering::SeqCst);
@@ -483,6 +517,7 @@ fn main() {
                                 load_pressed.clone(),
                                 cut_started.clone(),
                                 flow_active.clone(),
+                                arm.clone(),
                             );
                         }
                     } else {

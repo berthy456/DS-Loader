@@ -16,6 +16,9 @@
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use link::Transport as _;
 
 mod crypto;
 mod dsproto;
@@ -436,7 +439,125 @@ fn run_cut_sequence(out: &Arc<Mutex<std::io::Stdout>>, h: Option<i64>, started: 
     log("sim: cut sequence done (727+113+112)");
 }
 
+fn arg_after(args: &[String], name: &str) -> Option<String> {
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1).cloned())
+}
+
+/// Standalone verification against the real machine: connect through the
+/// RFCOMM shim, run the encrypted handshake, poll status/interface/position,
+/// then stream a small test job and log everything the machine reports.
+/// Exits with the result code; no app-protocol traffic involved.
+fn machine_test(shim: &str, mac: &str, channel: u16) -> i32 {
+    log(&format!("machine test: shim={} addr={} ch={}", shim, mac, channel));
+    let mut transport = link::BleTransport {
+        program: shim.to_string(),
+        args: vec![
+            "--addr".to_string(),
+            mac.to_string(),
+            "--channel".to_string(),
+            channel.to_string(),
+        ],
+    };
+    let conn = match transport.open() {
+        Ok(c) => c,
+        Err(e) => {
+            log(&format!("machine test: cannot start shim: {}", e));
+            return 2;
+        }
+    };
+    // The shim needs a few seconds to bring the device up and open the
+    // RFCOMM channel (the machine sleeps and reconnects slowly); writes made
+    // before that just queue in the pipe.
+    log("machine test: shim spawned, waiting 6s for the RFCOMM channel");
+    std::thread::sleep(Duration::from_secs(6));
+
+    let mut on_event = |ev: events::Event| {
+        let line = match &ev {
+            events::Event::Done => "done".to_string(),
+            events::Event::Error(e) => format!("error {}", e),
+            other => other.to_json().to_string(),
+        };
+        log(&format!("MACHINE: {}", line));
+    };
+
+    let mut runner = match driver::Runner::connect(conn, &mut on_event) {
+        Ok(r) => r,
+        Err(e) => {
+            log(&format!("machine test: handshake failed: {}", e));
+            return 3;
+        }
+    };
+    log("machine test: session established");
+
+    for i in 1..=3 {
+        match runner.status(&mut on_event) {
+            Some(reply) => log(&format!(
+                "machine test: status[{}] {} bytes: {}",
+                i,
+                reply.len(),
+                hex(&reply)
+            )),
+            None => log(&format!("machine test: status[{}] no reply", i)),
+        }
+        if let Some((l, b)) = runner.interface(&mut on_event) {
+            log(&format!("machine test: interface lights=0x{:02x} buttons=0x{:02x}", l, b));
+        }
+        if let Some((x, y)) = runner.position(&mut on_event) {
+            log(&format!("machine test: position {:.2},{:.2} in", x, y));
+        }
+        std::thread::sleep(Duration::from_secs(2));
+    }
+
+    // A 1-inch square near the mat origin.
+    let job = parse_svg_job(b"M 1 1 L 2 1 L 2 2 L 1 2 Z", job::Clamp::Blade);
+    log(&format!(
+        "machine test: streaming {}-point test job",
+        job.points.len()
+    ));
+    match runner.run(&job, &mut on_event) {
+        Ok(()) => log("machine test: job streamed, waiting for the machine"),
+        Err(e) => {
+            log(&format!("machine test: job failed: {}", e));
+            return 4;
+        }
+    }
+    // Give the machine time to cut; polling also drains unsolicited frames
+    // (progress, state changes) the machine emits meanwhile.
+    for _ in 0..10 {
+        let _ = runner.status(&mut on_event);
+        std::thread::sleep(Duration::from_secs(2));
+    }
+    log("machine test: finished");
+    0
+}
+
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--machine-test") {
+        let probe = Identity::from_env();
+        let mac = arg_after(&args, "--machine-addr").unwrap_or_else(|| probe.mac.clone());
+        let channel: u16 = arg_after(&args, "--machine-channel")
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(5);
+        let shim = arg_after(&args, "--shim")
+            .or_else(|| std::env::var("MAKER_SHIM").ok())
+            .unwrap_or_else(|| {
+                std::env::current_exe()
+                    .ok()
+                    .and_then(|p| {
+                        p.parent().map(|d| {
+                            d.join("maker-rfcomm-shim")
+                                .to_string_lossy()
+                                .into_owned()
+                        })
+                    })
+                    .unwrap_or_else(|| "maker-rfcomm-shim".to_string())
+            });
+        std::process::exit(machine_test(&shim, &mac, channel));
+    }
+
     let id = Identity::from_env();
     log(&format!(
         "ds-bridge up: serial={} mac={} name={} type={}",

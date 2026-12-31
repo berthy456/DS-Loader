@@ -81,13 +81,18 @@ try {
 
   /* ---------- XMLHttpRequest ----------
    * The response getters are replaced at send() time, before any listener runs, so
-   * a rewrite is in place whatever order the app reads the response in. */
+   * a rewrite is in place whatever order the app reads the response in.
+   * The status getter is overridden too: DS 9.81 registers the machine over XHR and
+   * the raw 403 "Machine has been replaced." aborts the machine-set step (10.16
+   * uses fetch, which the rewriteStatus path above already covers). */
   try {
     const XHR = window.XMLHttpRequest;
     const origOpen = XHR.prototype.open;
     const origSend = XHR.prototype.send;
     const descResponse = Object.getOwnPropertyDescriptor(XHR.prototype, 'response');
     const descResponseText = Object.getOwnPropertyDescriptor(XHR.prototype, 'responseText');
+    const descStatus = Object.getOwnPropertyDescriptor(XHR.prototype, 'status');
+    const descStatusText = Object.getOwnPropertyDescriptor(XHR.prototype, 'statusText');
 
     XHR.prototype.open = function (method, url) {
       this.__cd = { method: method, u: parse(url) };
@@ -99,20 +104,62 @@ try {
       if (!d || !d.get) return null;
       try { return d.get.call(xhr); } catch (e) { return null; }
     }
+    function realStatusOf(xhr) {
+      if (!descStatus || !descStatus.get) return null;
+      try { return descStatus.get.call(xhr); } catch (e) { return null; }
+    }
+    function realStatusTextOf(xhr) {
+      if (!descStatusText || !descStatusText.get) return null;
+      try { return descStatusText.get.call(xhr); } catch (e) { return null; }
+    }
 
     XHR.prototype.send = function () {
       const info = this.__cd;
       if (info && watched(info.u)) {
         const xhr = this, u = info.u;
-        send('REQ xhr ' + (info.method || 'GET') + ' ' + u.pathname + (u.search || ''));
+        const method = info.method || 'GET';
+        send('REQ xhr ' + method + ' ' + u.pathname + (u.search || ''));
 
-        if (CFG.rewriteLocked && descResponse && descResponse.get) {
+        /* lazy status/statusText rewrite — covers any read order */
+        if (descStatus && descStatus.get) {
+          try {
+            Object.defineProperty(xhr, 'status', {
+              get: function () {
+                const real = realStatusOf(xhr);
+                const st = rewriteStatus(u, real, method);
+                return st === null ? real : st;
+              },
+              configurable: true,
+            });
+            if (descStatusText && descStatusText.get) {
+              Object.defineProperty(xhr, 'statusText', {
+                get: function () {
+                  const st = rewriteStatus(u, realStatusOf(xhr), method);
+                  return st === null ? realStatusTextOf(xhr) : 'OK';
+                },
+                configurable: true,
+              });
+            }
+          } catch (e) { send('FAIL xhr status getter ' + e.message); }
+        }
+
+        if (descResponse && descResponse.get) {
           let cached;
           const value = function () {
             if (cached !== undefined) return cached;
             const raw = realValue(xhr);
-            const patched = rewrite(u, raw);
-            cached = patched === null ? raw : patched;
+            /* a status-rewritten response gets the same clean '{}' the fetch
+               path returns, so JSON clients never see "Machine has been replaced." */
+            if (rewriteStatus(u, realStatusOf(xhr), method) !== null) {
+              cached = '{}';
+              return cached;
+            }
+            if (CFG.rewriteLocked) {
+              const patched = rewrite(u, raw);
+              cached = patched === null ? raw : patched;
+            } else {
+              cached = raw;
+            }
             return cached;
           };
           try {
@@ -124,7 +171,10 @@ try {
         }
 
         xhr.addEventListener('loadend', function () {
-          describe(u, xhr.status, realValue(xhr));
+          const real = realStatusOf(xhr);
+          const st = rewriteStatus(u, real, method);
+          if (st !== null) send('FIX xhr status ' + real + ' -> ' + st + ' ' + u.pathname);
+          describe(u, real === null ? xhr.status : real, realValue(xhr));
         });
         xhr.addEventListener('error', function () { send('RES 0 ' + u.pathname + ' <- xhr error'); });
         xhr.addEventListener('abort', function () { send('RES 0 ' + u.pathname + ' <- xhr abort'); });

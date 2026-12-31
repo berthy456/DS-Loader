@@ -24,8 +24,11 @@ SRC="${1:-$(dirname "$0")/build/app-981.asar}"
 APP="/Applications/Cricut Design Space 9.81.app"
 
 scp -O "$SRC" macbook:/tmp/x981-app.asar
+scp -O "$(dirname "$0")/fix-981-runtime.py" macbook:/tmp/fix-981-runtime.py
+scp -O "$(dirname "$0")/preload-shim.js" macbook:/tmp/preload-shim.js
 ssh macbook "pkill -f 'Cricut Design Space 9.81' 2>/dev/null; sleep 2
 cp /tmp/x981-app.asar '$APP/Contents/Resources/app.asar'
+python3 /tmp/fix-981-runtime.py '$APP' /tmp/preload-shim.js
 codesign --force --deep -s - '$APP'
 xattr -cr '$APP' 2>/dev/null || true
 open -a '$APP'

@@ -171,35 +171,63 @@ fn spawn_interaction_flow(
             }
             false
         };
-        push(RI_WAITING_ON_MATERIAL); // 133
-        // The user picks the material in the dialog; the app answers 134.
-        // Long wait — this is where a live user spends their time.
-        let got_mat = wait_for(&mat_selected, 300);
-        log(&format!("sim: material step done (134 received: {})", got_mat));
-        push(RI_SEND_TOOL_ARRAY); // 135
-        wait_for(&tool_info, 90); // app answers 136 on its own
-        push(RI_WAIT_ON_MAT_LOAD); // 110
-        // The user presses the (virtual) LOAD button -> app sends 719.
-        let got_load = wait_for(&load_pressed, 45);
-        log(&format!("sim: load step done (719 received: {})", got_load));
-        sleep(500);
-        push(RI_MAT_LOADED); // 111
-        sleep(500);
-        push(RI_WAIT_ON_GO); // 115 -> WAITING_ON_GO UI (flashing GO button)
-        // The user presses GO -> app sends 720 (main loop starts the cut
-        // immediately); otherwise auto-cut after the fallback window.
-        let mut cut = false;
-        for _ in 0..60 {
-            if cut_started.load(Ordering::SeqCst) {
-                cut = true;
-                break;
+        // Infinite: like the real machine, wait for the next cut after each
+        // completion. The 133 push is what arms the app's _selectMaterial
+        // callback (waitingOnMaterial interaction callback), so every cycle
+        // re-arms it.
+        loop {
+            push(RI_WAITING_ON_MATERIAL); // 133
+            // The user picks the material in the dialog; the app answers 134.
+            // Long wait — this is where a live user spends their time. Re-push
+            // 133 every 30s: the app only arms its _selectMaterial callback
+            // while the interaction is live, and the interaction may start
+            // long after this cycle began.
+            let mut got_mat = false;
+            for t in 0..300u32 {
+                if mat_selected.load(Ordering::SeqCst) {
+                    got_mat = true;
+                    break;
+                }
+                if t % 30 == 29 {
+                    push(RI_WAITING_ON_MATERIAL);
+                }
+                sleep(1000);
             }
-            sleep(1000);
+            log(&format!("sim: material step done (134 received: {})", got_mat));
+            mat_selected.store(false, Ordering::SeqCst);
+            push(RI_SEND_TOOL_ARRAY); // 135
+            wait_for(&tool_info, 90); // app answers 136 on its own
+            tool_info.store(false, Ordering::SeqCst);
+            push(RI_WAIT_ON_MAT_LOAD); // 110
+            // The user presses the (virtual) LOAD button -> app sends 719.
+            let got_load = wait_for(&load_pressed, 45);
+            log(&format!("sim: load step done (719 received: {})", got_load));
+            load_pressed.store(false, Ordering::SeqCst);
+            sleep(500);
+            push(RI_MAT_LOADED); // 111
+            sleep(500);
+            push(RI_WAIT_ON_GO); // 115 -> WAITING_ON_GO UI (flashing GO button)
+            // The user presses GO -> app sends 720 (main loop starts the cut
+            // immediately); otherwise auto-cut after the fallback window.
+            let mut cut = false;
+            for _ in 0..60 {
+                if cut_started.load(Ordering::SeqCst) {
+                    cut = true;
+                    break;
+                }
+                sleep(1000);
+            }
+            if !cut {
+                run_cut_sequence(&out, h, &cut_started);
+            }
+            cut_started.store(false, Ordering::SeqCst);
+            sleep(2000);
+            push(RI_WAIT_ON_MAT_UNLOAD); // 113 -> WAITING_ON_UNLOAD UI
+            sleep(3000);
+            push(RI_MAT_UNLOADED); // 112 -> MAT_UNLOADED, cut done
+            log("sim: cut sequence done (727+113+112)");
+            sleep(3000);
         }
-        if !cut {
-            run_cut_sequence(&out, h, &cut_started);
-        }
-        flow_active.store(false, Ordering::SeqCst);
     });
 }
 
@@ -297,6 +325,24 @@ fn main() {
                 ));
                 if st == RI_MATERIAL_SELECTED {
                     mat_selected.store(true, Ordering::SeqCst);
+                    // The app selected a material while no flow is running
+                    // (e.g. the mat-cut store came up empty and a previous
+                    // flow died on its fallback): re-arm from the tool step.
+                    if device_opened && !flow_active.load(Ordering::SeqCst) {
+                        log("134 re-arm: respawning interaction flow");
+                        tool_info.store(false, Ordering::SeqCst);
+                        load_pressed.store(false, Ordering::SeqCst);
+                        cut_started.store(false, Ordering::SeqCst);
+                        spawn_interaction_flow(
+                            out.clone(),
+                            handle,
+                            mat_selected.clone(),
+                            tool_info.clone(),
+                            load_pressed.clone(),
+                            cut_started.clone(),
+                            flow_active.clone(),
+                        );
+                    }
                 }
                 if st == RI_TOOL_INFO_RECEIVED {
                     tool_info.store(true, Ordering::SeqCst);

@@ -464,16 +464,18 @@ impl RealCfg {
             let p = std::path::Path::new(&home).join(".cricut-design-space/real-maker");
             match std::fs::read_to_string(&p) {
                 Ok(s) => (true, Some(s.trim().to_string())),
-                Err(_) => (false, String::new()),
+                Err(_) => (false, None),
             }
         };
         if !enabled {
             return None;
         }
-        let addr = if addr_opt.is_empty() {
-            std::env::var("MAKER_MAC").unwrap_or_else(|_| "80:4B:50:A8:12:3E".to_string())
-        } else {
-            addr_opt
+        let addr = match addr_opt {
+            Some(a) if !a.is_empty() => a,
+            _ => {
+                std::env::var("MAKER_MAC")
+                    .unwrap_or_else(|_| "80:4B:50:A8:12:3E".to_string())
+            }
         };
         let shim = std::env::var("MAKER_SHIM").ok().or_else(|| {
             std::env::current_exe()
@@ -896,7 +898,7 @@ fn spawn_machine_flow(
                     let pct = (10.0 + 26.0 * i as f64).min(90.0);
                     let mut pb = Vec::new();
                     put_status(&mut pb, RI_MATCUT_SET_PROGRESS);
-                    put_progress(&mut pb, pct, 1, 1, 60.0 - elapsed, elapsed);
+                    put_progress(&mut pb, pct, 1, 1, 1, 60.0 - elapsed, elapsed);
                     if let Some(h) = h {
                         put_handle(&mut pb, h);
                     }

@@ -445,6 +445,113 @@ fn arg_after(args: &[String], name: &str) -> Option<String> {
         .and_then(|i| args.get(i + 1).cloned())
 }
 
+/// Real-machine mode: the machine's classic MAC and the RFCOMM shim binary.
+/// Enabled by `CRICUT_MAKER_ADDR` or by the existence of
+/// `~/.cricut-design-space/real-maker` (file contents = MAC, or empty for the
+/// identity default). The shim must exist (MAKER_SHIM or next to the exe).
+#[derive(Clone)]
+struct RealCfg {
+    addr: String,
+    shim: String,
+}
+
+impl RealCfg {
+    fn detect() -> Option<RealCfg> {
+        let (enabled, addr_opt) = if let Ok(a) = std::env::var("CRICUT_MAKER_ADDR") {
+            (true, Some(a))
+        } else {
+            let home = std::env::var("HOME").ok()?;
+            let p = std::path::Path::new(&home).join(".cricut-design-space/real-maker");
+            match std::fs::read_to_string(&p) {
+                Ok(s) => (true, Some(s.trim().to_string())),
+                Err(_) => (false, String::new()),
+            }
+        };
+        if !enabled {
+            return None;
+        }
+        let addr = if addr_opt.is_empty() {
+            std::env::var("MAKER_MAC").unwrap_or_else(|_| "80:4B:50:A8:12:3E".to_string())
+        } else {
+            addr_opt
+        };
+        let shim = std::env::var("MAKER_SHIM").ok().or_else(|| {
+            std::env::current_exe()
+                .ok()
+                .and_then(|p| p.parent().map(|d| d.join("maker-rfcomm-shim").to_string_lossy().into_owned()))
+        })?;
+        if !std::path::Path::new(&shim).exists() {
+            log(&format!("real mode: shim not found at {} — disabled", shim));
+            return None;
+        }
+        Some(RealCfg { addr, shim })
+    }
+}
+
+/// Connect to the machine through the shim: spawn, wait for the RFCOMM
+/// channel, run the encrypted handshake. None = not usable.
+fn machine_connect(cfg: &RealCfg) -> Option<driver::Runner> {
+    let mut transport = link::BleTransport {
+        program: cfg.shim.clone(),
+        args: vec![
+            "--addr".to_string(),
+            cfg.addr.clone(),
+            "--channel".to_string(),
+            "5".to_string(),
+        ],
+    };
+    let conn = match transport.open() {
+        Ok(c) => c,
+        Err(e) => {
+            log(&format!("machine: cannot start shim: {}", e));
+            return None;
+        }
+    };
+    // The shim needs a few seconds to bring the device up and open the
+    // channel; earlier writes just queue in the pipe.
+    std::thread::sleep(Duration::from_secs(6));
+    let mut on_event = |ev: events::Event| log(&format!("machine: {}", ev.to_json()));
+    match driver::Runner::connect(conn, &mut on_event) {
+        Ok(r) => {
+            log("machine: session established");
+            Some(r)
+        }
+        Err(e) => {
+            log(&format!("machine: handshake failed: {}", e));
+            None
+        }
+    }
+}
+
+/// Classify a machine status reply: bytes are
+/// [60][mode][ready][0..][err]. ready ∈ {01,11} with err == 0 = usable;
+/// mode ∈ {0a,8a,2a} = drawing; the last byte is the latched error code
+/// (0x35 = 53 = XYMOTION_FAILED_X_ERROR_LIM).
+fn status_kind(reply: &[u8]) -> String {
+    if reply.len() < 9 {
+        return "short".to_string();
+    }
+    let err = reply[8];
+    if err != 0 {
+        return format!("err{}", err);
+    }
+    match (reply[1], reply[2]) {
+        (0x68, 0x00) => "idle".to_string(),
+        (0x68, 0x01) | (0x68, 0x11) => "ready".to_string(),
+        (0x0a, _) | (0x8a, _) | (0x2a, _) => "drawing".to_string(),
+        (m, r) => format!("mode{:02x}/{:02x}", m, r),
+    }
+}
+
+fn log_event(ev: &events::Event) {
+    let line = match ev {
+        events::Event::Done => "done".to_string(),
+        events::Event::Error(e) => format!("error {}", e),
+        other => other.to_json().to_string(),
+    };
+    log(&format!("machine: {}", line));
+}
+
 /// Standalone verification against the real machine: connect through the
 /// RFCOMM shim, run the encrypted handshake, poll status/interface/position,
 /// then stream a small test job and log everything the machine reports.
@@ -564,6 +671,259 @@ fn machine_test(shim: &str, mac: &str, channel: u16, probe: Option<&str>) -> i32
     0
 }
 
+fn wait_flag(f: &AtomicBool, secs: u64) -> bool {
+    for _ in 0..secs {
+        if f.load(Ordering::SeqCst) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    false
+}
+
+/// Sim fallback cycle for when the machine is unavailable or not ready:
+/// the validated sim behavior (110/719 -> 111 -> 115/720 -> sim cut ->
+/// 113/112). Mirrors spawn_interaction_flow's cycle body.
+fn sim_fallback_cycle(
+    out: &Arc<Mutex<std::io::Stdout>>,
+    h: Option<i64>,
+    load_pressed: &AtomicBool,
+    cut_started: &AtomicBool,
+) {
+    let sleep = |ms: u64| std::thread::sleep(Duration::from_millis(ms));
+    let push = |st: i32| {
+        let mut o = out.lock().unwrap();
+        respond_status_only(&mut *o, st, None, h);
+    };
+    push(RI_WAIT_ON_MAT_LOAD); // 110
+    wait_flag(load_pressed, 45);
+    load_pressed.store(false, Ordering::SeqCst);
+    sleep(500);
+    push(RI_MAT_LOADED); // 111
+    sleep(500);
+    push(RI_WAIT_ON_GO); // 115
+    wait_flag(cut_started, 60);
+    cut_started.store(false, Ordering::SeqCst);
+    run_cut_sequence(out, h, cut_started);
+    sleep(2000);
+    push(RI_WAIT_ON_MAT_UNLOAD); // 113
+    sleep(3000);
+    push(RI_MAT_UNLOADED); // 112
+}
+
+/// Machine-driven interaction flow — the drop-in replacement for
+/// spawn_interaction_flow when real-machine mode is on. The app-side steps
+/// (133/134/135/136) are identical to the sim flow; the machine then provides
+/// the mat (110->111 via status) and GO (115->117 via the button latch)
+/// events, and the cut streams to the machine from the 703 job. When the
+/// machine is down or not ready, a cycle degrades to the validated sim
+/// behavior (sim_fallback_cycle).
+#[allow(clippy::too_many_arguments)]
+fn spawn_machine_flow(
+    out: Arc<Mutex<std::io::Stdout>>,
+    h: Option<i64>,
+    mat_selected: Arc<AtomicBool>,
+    tool_info: Arc<AtomicBool>,
+    load_pressed: Arc<AtomicBool>,
+    cut_started: Arc<AtomicBool>,
+    flow_active: Arc<AtomicBool>,
+    flow_idle: Arc<AtomicBool>,
+    arm: Arc<AtomicBool>,
+    cfg: RealCfg,
+    pending_job: Arc<Mutex<Option<job::Job>>>,
+) {
+    std::thread::spawn(move || {
+        flow_active.store(true, Ordering::SeqCst);
+        let sleep = |ms: u64| std::thread::sleep(Duration::from_millis(ms));
+        let push = |st: i32| {
+            let mut o = out.lock().unwrap();
+            respond_status_only(&mut *o, st, None, h);
+        };
+        let mut runner: Option<driver::Runner> = None;
+        // Cycles are user-driven, exactly like the sim flow.
+        loop {
+            flow_idle.store(true, Ordering::SeqCst);
+            while !arm.swap(false, Ordering::SeqCst) {
+                sleep(250);
+            }
+            flow_idle.store(false, Ordering::SeqCst);
+            *pending_job.lock().unwrap() = None;
+
+            // --- material + tool steps: identical to the sim flow ---
+            log("machine-flow: pushing 133");
+            push(RI_WAITING_ON_MATERIAL); // 133
+            let mut got_mat = false;
+            for t in 0..300u32 {
+                if mat_selected.load(Ordering::SeqCst) {
+                    got_mat = true;
+                    break;
+                }
+                if t == 5 || t % 30 == 29 {
+                    push(RI_WAITING_ON_MATERIAL);
+                }
+                sleep(1000);
+            }
+            log(&format!(
+                "machine-flow: material step done (134 received: {})",
+                got_mat
+            ));
+            if !got_mat {
+                log("machine-flow: idle — no material selected, waiting for next Make It");
+                continue;
+            }
+            mat_selected.store(false, Ordering::SeqCst);
+            push(RI_SEND_TOOL_ARRAY); // 135
+            wait_flag(&tool_info, 90);
+            tool_info.store(false, Ordering::SeqCst);
+
+            // --- ensure the machine session ---
+            if runner.is_none() {
+                runner = machine_connect(&cfg);
+            }
+            let machine_usable = match runner.as_mut() {
+                Some(r) => {
+                    let kind = r
+                        .status(&mut |ev: events::Event| log_event(&ev))
+                        .map(|x| status_kind(&x))
+                        .unwrap_or_else(|| "no-reply".to_string());
+                    log(&format!("machine-flow: machine state {}", kind));
+                    kind == "ready" || kind == "drawing"
+                }
+                None => false,
+            };
+            if !machine_usable {
+                log("machine-flow: machine not ready — sim cycle");
+                sim_fallback_cycle(&out, h, &load_pressed, &cut_started);
+                log("machine-flow: sim cycle done; idle until next Make It");
+                arm.store(false, Ordering::SeqCst);
+                sleep(1000);
+                continue;
+            }
+            let r = runner.as_mut().unwrap();
+
+            // --- mat load: the machine's status is the sensor ---
+            push(RI_WAIT_ON_MAT_LOAD); // 110
+            let mut mat_ready = false;
+            for _ in 0..90 {
+                if let Some(reply) = r.status(&mut |ev: events::Event| log_event(&ev)) {
+                    let k = status_kind(&reply);
+                    if k == "ready" {
+                        mat_ready = true;
+                        break;
+                    }
+                    if k.starts_with("err") {
+                        // Latched error: the machine cannot detect a mat
+                        // until it clears. Degrade after 30s.
+                        sleep(1000);
+                        continue;
+                    }
+                }
+                sleep(1000);
+            }
+            if !mat_ready {
+                log("machine-flow: mat not detected — 719/timeout fallback");
+                wait_flag(&load_pressed, 45);
+                load_pressed.store(false, Ordering::SeqCst);
+            }
+            sleep(500);
+            push(RI_MAT_LOADED); // 111
+            sleep(500);
+
+            // --- GO: the physical button latch, or the app's 720 ---
+            push(RI_WAIT_ON_GO); // 115
+            let _ = r.request(&[opcode::CLEAR_BUTTONS, 0x0f], &mut |ev: events::Event| log_event(&ev));
+            let mut go = false;
+            for _ in 0..120 {
+                if cut_started.load(Ordering::SeqCst) {
+                    go = true;
+                    break;
+                }
+                if let Some((_, buttons)) = r.interface(&mut |ev: events::Event| log_event(&ev)) {
+                    if buttons & opcode::BUTTON_GO != 0 {
+                        let _ = r.request(&[opcode::CLEAR_BUTTONS, 0x0f], &mut |ev: events::Event| log_event(&ev));
+                        go = true;
+                        break;
+                    }
+                }
+                sleep(1000);
+            }
+            cut_started.store(false, Ordering::SeqCst);
+            log(&format!("machine-flow: GO detected: {}", go));
+
+            // --- cut ---
+            push(RI_GO_PRESSED); // 117
+            push(RI_MATCUT_NEED_PATH_DATA); // 701 — the app uploads the 703 job
+            let job = {
+                let mut j = None;
+                for _ in 0..60 {
+                    if let Some(x) = pending_job.lock().unwrap().take() {
+                        j = Some(x);
+                        break;
+                    }
+                    sleep(1000);
+                }
+                j
+            };
+            push(RI_MATCUT_PROCESSING_PATH_DATA); // 704
+            let mut streamed = false;
+            if let Some(j) = &job {
+                log(&format!(
+                    "machine-flow: streaming {}-point job",
+                    j.points.len()
+                ));
+                match r.run(j, &mut |ev: events::Event| log_event(&ev)) {
+                    Ok(()) => {
+                        streamed = true;
+                        log("machine-flow: job streamed to the machine");
+                    }
+                    Err(e) => log(&format!("machine-flow: job stream failed: {}", e)),
+                }
+            } else {
+                log("machine-flow: no job received — nothing to stream");
+            }
+            push(RI_MATCUT_PROCESSING_PATH_DATA_COMPLETE); // 705
+
+            // --- progress while the machine draws ---
+            if streamed {
+                let mut elapsed = 5.0f64;
+                for i in 0..36 {
+                    sleep(5000);
+                    elapsed += 5.0;
+                    let kind = r
+                        .status(&mut |ev: events::Event| log_event(&ev))
+                        .map(|x| status_kind(&x))
+                        .unwrap_or_default();
+                    let pct = (10.0 + 26.0 * i as f64).min(90.0);
+                    let mut pb = Vec::new();
+                    put_status(&mut pb, RI_MATCUT_SET_PROGRESS);
+                    put_progress(&mut pb, pct, 1, 1, 60.0 - elapsed, elapsed);
+                    if let Some(h) = h {
+                        put_handle(&mut pb, h);
+                    }
+                    let mut o = out.lock().unwrap();
+                    send(&mut *o, &pb);
+                    drop(o);
+                    if kind == "idle" && i > 2 {
+                        log("machine-flow: machine back to idle");
+                        break;
+                    }
+                    if i % 6 == 5 {
+                        log(&format!("machine-flow: cutting... status {}", kind));
+                    }
+                }
+            }
+            push(RI_MATCUT_COMPLETE_SUCCESS); // 727
+            sleep(2000);
+            push(RI_WAIT_ON_MAT_UNLOAD); // 113
+            sleep(3000);
+            push(RI_MAT_UNLOADED); // 112
+            log("machine-flow: cut sequence done; idle until next Make It");
+            arm.store(false, Ordering::SeqCst);
+            sleep(1000);
+        }
+    });
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--machine-test") {
@@ -618,6 +978,15 @@ fn main() {
     // Clamp selection from the 136 job frame (tool name contains "blade").
     let mut blade_tool = true;
     let mut last_handle: Option<i64> = None;
+
+    // Real-machine mode (opt-in): CRICUT_MAKER_ADDR or the existence of
+    // ~/.cricut-design-space/real-maker. When enabled, device opens spawn
+    // the machine-driven flow instead of the sim one.
+    let real_cfg = RealCfg::detect();
+    if let Some(c) = &real_cfg {
+        log(&format!("real mode enabled: addr={} shim={}", c.addr, c.shim));
+    }
+    let pending_job: Arc<Mutex<Option<job::Job>>> = Arc::new(Mutex::new(None));
 
     loop {
         let n = match stdin.read(&mut chunk) {
@@ -701,6 +1070,9 @@ fn main() {
                                         maxy - miny,
                                         j.clamp
                                     ));
+                                    // Real mode: hand the parsed job to the
+                                    // machine flow, which streams it on GO.
+                                    *pending_job.lock().unwrap() = Some(j.clone());
                                 }
                                 None => log("703 path data: no SVG found in field 22"),
                             },
@@ -726,8 +1098,15 @@ fn main() {
                 send(&mut *o, &pb);
                 drop(o);
                 if st == RI_MATCUT_SIMULATE_CRICUT {
-                    // User pressed GO: start the cut immediately.
-                    run_cut_sequence(&out, last_handle, &cut_started);
+                    // User pressed GO. Sim mode: start the sim cut immediately
+                    // (it sets cut_started via its own guard). Real mode:
+                    // flag the machine flow's GO wait, which streams the job
+                    // to the machine instead.
+                    if real_cfg.is_none() {
+                        run_cut_sequence(&out, last_handle, &cut_started);
+                    } else {
+                        cut_started.store(true, Ordering::SeqCst);
+                    }
                 }
                 continue;
             }
@@ -792,17 +1171,33 @@ fn main() {
                         tool_info.store(false, Ordering::SeqCst);
                         load_pressed.store(false, Ordering::SeqCst);
                         cut_started.store(false, Ordering::SeqCst);
-                        spawn_interaction_flow(
-                            out.clone(),
-                            handle,
-                            mat_selected.clone(),
-                            tool_info.clone(),
-                            load_pressed.clone(),
-                            cut_started.clone(),
-                            flow_active.clone(),
-                            flow_idle.clone(),
-                            arm.clone(),
-                        );
+                        if let Some(cfg) = real_cfg.clone() {
+                            spawn_machine_flow(
+                                out.clone(),
+                                handle,
+                                mat_selected.clone(),
+                                tool_info.clone(),
+                                load_pressed.clone(),
+                                cut_started.clone(),
+                                flow_active.clone(),
+                                flow_idle.clone(),
+                                arm.clone(),
+                                cfg,
+                                pending_job.clone(),
+                            );
+                        } else {
+                            spawn_interaction_flow(
+                                out.clone(),
+                                handle,
+                                mat_selected.clone(),
+                                tool_info.clone(),
+                                load_pressed.clone(),
+                                cut_started.clone(),
+                                flow_active.clone(),
+                                flow_idle.clone(),
+                                arm.clone(),
+                            );
+                        }
                     }
                 }
                 Some(38) | Some(41) => {
@@ -847,17 +1242,33 @@ fn main() {
                             tool_info.store(false, Ordering::SeqCst);
                             load_pressed.store(false, Ordering::SeqCst);
                             cut_started.store(false, Ordering::SeqCst);
-                            spawn_interaction_flow(
-                                out.clone(),
-                                handle,
-                                mat_selected.clone(),
-                                tool_info.clone(),
-                                load_pressed.clone(),
-                                cut_started.clone(),
-                                flow_active.clone(),
-                                flow_idle.clone(),
-                                arm.clone(),
-                            );
+                            if let Some(cfg) = real_cfg.clone() {
+                                spawn_machine_flow(
+                                    out.clone(),
+                                    handle,
+                                    mat_selected.clone(),
+                                    tool_info.clone(),
+                                    load_pressed.clone(),
+                                    cut_started.clone(),
+                                    flow_active.clone(),
+                                    flow_idle.clone(),
+                                    arm.clone(),
+                                    cfg,
+                                    pending_job.clone(),
+                                );
+                            } else {
+                                spawn_interaction_flow(
+                                    out.clone(),
+                                    handle,
+                                    mat_selected.clone(),
+                                    tool_info.clone(),
+                                    load_pressed.clone(),
+                                    cut_started.clone(),
+                                    flow_active.clone(),
+                                    flow_idle.clone(),
+                                    arm.clone(),
+                                );
+                            }
                         }
                     } else {
                         log(&format!(

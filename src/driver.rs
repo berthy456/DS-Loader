@@ -63,11 +63,14 @@ impl Runner {
 
     /// Setup frames this Maker accepts, then open the draw.
     pub fn start(&mut self, job: &Job, emit: &mut dyn FnMut(Event)) -> Result<(), String> {
+        let _ = job; // the proven recipe ignores clamp/pressure for now
         let setup = [
-            job::machine_state(job.clamp, job.pressure),
+            job::load_mat(),
+            job::machine_state_proven(),
             job::GEOMETRY.to_vec(),
+            job::speed_register(),
+            job::speed_register2(),
             vec![op::BEGIN_DRAW, 0, 0, 0],
-            job::orient_blade(),
         ];
         for frame in setup {
             let opcode = frame[0];

@@ -496,6 +496,12 @@ fn machine_test(shim: &str, mac: &str, channel: u16, probe: Option<&str>) -> i32
     // interleaving status frames is informative.
     if let Some(spec) = probe {
         for frame_hex in spec.split(',') {
+            // "~<ms>" tokens pause the probe (retry pacing).
+            if let Some(ms) = frame_hex.strip_prefix('~') {
+                let d = ms.trim().parse::<u64>().unwrap_or(500);
+                std::thread::sleep(Duration::from_millis(d));
+                continue;
+            }
             let body: Vec<u8> = frame_hex
                 .split_whitespace()
                 .filter_map(|w| u8::from_str_radix(w, 16).ok())

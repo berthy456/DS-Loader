@@ -80,16 +80,31 @@ if CommandLine.arguments.contains("--selftest") {
 Thread {
     let inp = FileHandle.standardInput
     while true {
-        let d = inp.readData(ofLength: 4096)
+        // availableData returns as soon as ANY bytes arrive. readData(ofLength:)
+        // instead waits for the FULL length or EOF — with 64B handshake frames
+        // and a pipe the driver keeps open, it would never return and the whole
+        // bridge would stall (verified: data in the pipe at call time was still
+        // not returned until the writer closed its end).
+        let d = inp.availableData
         if d.isEmpty { break }
         say("stdin \(d.count)B")
         // writeSync must run on the thread that opened the channel (the main
         // one, where the RunLoop delivers flow-control events) — a write from
         // this reader thread returns 0 but never reaches the machine.
+        // Chunked: writeSync takes a UInt16 length, and a burst of frames can
+        // coalesce past 64KB in one availableData chunk.
         DispatchQueue.main.async {
             var bytes = [UInt8](d)
-            let st = ch.writeSync(&bytes, length: UInt16(bytes.count))
-            say("writeSync 0x\(String(format: "%08x", st))")
+            var off = 0
+            while off < bytes.count {
+                let n = min(65535, bytes.count - off)
+                let st = bytes.withUnsafeMutableBufferPointer { p -> IOReturn in
+                    ch.writeSync(p.baseAddress!.advanced(by: off), length: UInt16(n))
+                }
+                say("writeSync \(n)B 0x\(String(format: "%08x", st))")
+                guard st == 0 else { break }
+                off += n
+            }
         }
     }
     say("stdin EOF")

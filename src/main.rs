@@ -523,6 +523,7 @@ fn main() {
                                 load_pressed.clone(),
                                 cut_started.clone(),
                                 flow_active.clone(),
+                                flow_idle.clone(),
                                 arm.clone(),
                             );
                         }

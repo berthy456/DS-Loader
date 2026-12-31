@@ -753,19 +753,35 @@ fn spawn_machine_flow(
 
             // --- ensure the machine session early: the ~7s connect overlaps
             // the user's material choice, and the machine state is logged at
-            // device-open time. Readiness is re-checked before the cut. ---
-            if runner.is_none() {
-                runner = machine_connect(&cfg);
-            }
-            // Report the machine state at open time: the monitoring hook —
-            // it says immediately whether the machine is ready, has a mat,
-            // or is latched in an error (e.g. err53 = X error limit).
-            if let Some(r) = runner.as_mut() {
-                let kind = r
-                    .status(&mut |ev: events::Event| log_event(&ev))
-                    .map(|x| status_kind(&x))
-                    .unwrap_or_else(|| "no-reply".to_string());
-                log(&format!("machine-flow: machine state at open: {}", kind));
+            // device-open time. Readiness is re-checked before the cut.
+            // The runner is only kept between cycles while its transport is
+            // alive: a power-cycled machine kills the shim and the kept runner
+            // then stops replying, so probe it and reconnect when dead. A dead
+            // transport answers None within milliseconds, so the probe is cheap
+            // and the reconnect is what the user expects after a reset. ---
+            for attempt in 1..=3u32 {
+                if runner.is_none() {
+                    runner = machine_connect(&cfg);
+                }
+                let mut kind: Option<String> = None;
+                if let Some(r) = runner.as_mut() {
+                    kind = r
+                        .status(&mut |ev: events::Event| log_event(&ev))
+                        .map(|x| status_kind(&x));
+                }
+                if let Some(k) = kind {
+                    // Report the machine state at open time: the monitoring
+                    // hook — it says immediately whether the machine is ready,
+                    // has a mat, or is latched in an error (e.g. err53).
+                    log(&format!("machine-flow: machine state at open: {}", k));
+                    break;
+                }
+                log(&format!(
+                    "machine-flow: machine not replying — reconnect (attempt {}/3)",
+                    attempt
+                ));
+                runner = None;
+                sleep(2500);
             }
 
             // --- material + tool steps: identical to the sim flow ---

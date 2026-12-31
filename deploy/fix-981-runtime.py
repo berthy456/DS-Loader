@@ -122,6 +122,16 @@ def main(app):
                 changed.append("renderer: " + old[:40])
             elif new not in d and warn:
                 changed.append("WARNING: pattern not found: " + old[:40])
+        # force plaintext path data to the bridge: the flag key is absent
+        # from appConfig.FEATURE, so getFlagValue() is undefined ->
+        # pathEncrypted=1 and the 703 blob arrives as undecodable base64.
+        # Force the flag truthy at all 6 sites (3x pathEncrypted=!(!0)->false,
+        # 3x `!0?pathData:...` -> direct passthrough).
+        fkey = ('this._machineFeatureFlagsAdapter'
+                '.getFlagValue("TURN_OFF_PATH_ENCRYPTION_TO_BRIDGE")')
+        if fkey in d:
+            d = d.replace(fkey, "!0")
+            changed.append("renderer: path-encryption flag forced on")
         open(pf, "w", encoding="utf-8").write(d)
     # 4. preload shim refresh (register-403 XHR rewrite) when a newer shim given
     if len(sys.argv) > 2:

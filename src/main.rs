@@ -83,7 +83,7 @@ fn extract_svg(content: &[u8]) -> Option<&[u8]> {
                 let body = &content[j..j + l];
                 let printable = body
                     .iter()
-                    .filter(|b| b.is_ascii_graphic() || *b == b' ')
+                    .filter(|b| b.is_ascii_graphic() || **b == b' ')
                     .count();
                 if printable * 100 / l > 99 {
                     return Some(body);
@@ -135,7 +135,7 @@ fn parse_svg_job(svg: &[u8], clamp: job::Clamp) -> job::Job {
             continue;
         }
         i += 1;
-        let rel = c.is_lowercase();
+        let rel = c.is_ascii_lowercase();
         match c.to_ascii_uppercase() {
             b'M' => {
                 if let (Some(x), Some(y)) = (next_num(&b, &mut i), next_num(&b, &mut i)) {
@@ -741,7 +741,7 @@ mod tests {
     fn parse_svg_cubic_flattens_to_eight_segments() {
         let j = parse_svg_job(b"M 0.0 0.0 C 1.0 2.0 3.0 4.0 5.0 6.0", job::Clamp::Blade);
         assert_eq!(j.points.len(), 9); // move + 8 curve segments
-        let last = j.points[8];
+        let last = &j.points[8];
         assert!(last.down);
         assert!((last.x - 5.0 / 25.4).abs() < 1e-4);
         assert!((last.y - 6.0 / 25.4).abs() < 1e-4);

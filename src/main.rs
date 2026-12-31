@@ -19,6 +19,13 @@ use std::sync::{Arc, Mutex};
 
 mod crypto;
 mod dsproto;
+mod driver;
+mod events;
+mod frame;
+mod job;
+mod link;
+mod opcode;
+mod session;
 
 use dsproto::*;
 

@@ -7,6 +7,8 @@ description = "Man-in-the-middle bridge replacing the CricutDevice plugin in Cri
 [dependencies]
 aes = "0.8"
 cipher = "0.4"
+serde_json = "1"
+getrandom = "0.2"
 
 [[bin]]
 name = "ds-bridge"

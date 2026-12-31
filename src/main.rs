@@ -751,6 +751,13 @@ fn spawn_machine_flow(
             flow_idle.store(false, Ordering::SeqCst);
             *pending_job.lock().unwrap() = None;
 
+            // --- ensure the machine session early: the ~7s connect overlaps
+            // the user's material choice, and the machine state is logged at
+            // device-open time. Readiness is re-checked before the cut. ---
+            if runner.is_none() {
+                runner = machine_connect(&cfg);
+            }
+
             // --- material + tool steps: identical to the sim flow ---
             log("machine-flow: pushing 133");
             push(RI_WAITING_ON_MATERIAL); // 133
@@ -778,10 +785,6 @@ fn spawn_machine_flow(
             wait_flag(&tool_info, 90);
             tool_info.store(false, Ordering::SeqCst);
 
-            // --- ensure the machine session ---
-            if runner.is_none() {
-                runner = machine_connect(&cfg);
-            }
             let machine_usable = match runner.as_mut() {
                 Some(r) => {
                     let kind = r

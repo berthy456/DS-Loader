@@ -29,6 +29,8 @@ pub const F_SUCCESS: u16 = 53 << 3; // bool — the app's methodAction stream
                                   // filters on !!success; without it every
                                   // response is dropped as not-successful.
 pub const F_HANDLE: u16 = 2 << 3 | 2; // PBInteractionHandle (length-delimited)
+pub const F_BRIDGE_ERROR: u16 = 7 << 3; // PBBridgeApiError bridgeError — varint (kCriticalError = -45)
+pub const F_REPORTED_BRIDGE_ERROR: u16 = 119 << 3; // machine-reported error code — varint
 pub const HANDLE_ID: u16 = 4 << 3; // handle.id varint
 pub const F_METHOD_ACTION: u16 = 60 << 3; // varint
 
@@ -86,6 +88,11 @@ pub const RI_MATCUT_SIMULATE_LOAD: i32 = 719;
 pub const RI_MATCUT_SIMULATE_CRICUT: i32 = 720;
 pub const RI_MATCUT_SIMULATE_PAUSE: i32 = 721;
 pub const RI_MATCUT_COMPLETE_SUCCESS: i32 = 727;
+// The app's MessageConvertHelper turns this into a CRITICAL_ERROR message when
+// bridgeError < 1 (isCriticalBridgeError): the honest "the machine failed"
+// signal — the replacement for pushing a false 727 on a failed cut.
+pub const RI_MACHINE_REPORTING_NON_SUCCESS: i32 = 154;
+pub const BRIDGE_ERROR_CRITICAL: i64 = -45; // kCriticalError
 
 /// Append a varint to `out`.
 pub fn put_varint(out: &mut Vec<u8>, mut v: u64) {

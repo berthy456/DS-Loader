@@ -526,9 +526,12 @@ fn machine_connect(cfg: &RealCfg) -> Option<driver::Runner> {
 }
 
 /// Classify a machine status reply: bytes are
-/// [60][mode][ready][0..][err]. ready ∈ {01,11} with err == 0 = usable;
-/// mode ∈ {0a,8a,2a} = drawing; the last byte is the latched error code
-/// (0x35 = 53 = XYMOTION_FAILED_X_ERROR_LIM).
+/// [60][mode][ready][0..][err]. Parent README: `68 00` no mat / not ready ·
+/// `68 11` mat loaded, READY · `0a/8a/2a` drawing. `68 01` is undocumented:
+/// the mat-present bit (0x01) is set but the ready bit (0x10) is clear — the
+/// mat is DETECTED but NOT REGISTERED, and LOAD NAKs until it is (physically:
+/// reseat the mat or press the machine's LOAD button). The last byte is the
+/// latched error code (0x35 = 53 = XYMOTION_FAILED_X_ERROR_LIM).
 fn status_kind(reply: &[u8]) -> String {
     if reply.len() < 9 {
         return "short".to_string();
@@ -538,10 +541,43 @@ fn status_kind(reply: &[u8]) -> String {
         return format!("err{}", err);
     }
     match (reply[1], reply[2]) {
-        (0x68, 0x00) => "idle".to_string(),
-        (0x68, 0x01) | (0x68, 0x11) => "ready".to_string(),
+        (0x68, 0x00) => "no-mat".to_string(),
+        (0x68, 0x01) => "mat-not-ready".to_string(),
+        (0x68, 0x11) => "ready".to_string(),
         (0x0a, _) | (0x8a, _) | (0x2a, _) => "drawing".to_string(),
         (m, r) => format!("mode{:02x}/{:02x}", m, r),
+    }
+}
+
+/// 154 riMachineReportingNonSuccessNotification carrying bridgeError = -45
+/// (kCriticalError). The app's MessageConvertHelper turns it into a
+/// CRITICAL_ERROR message (isCriticalBridgeError: bridgeError < 1) — the
+/// honest failure signal the flow pushes when the machine drops the job
+/// instead of the false CUT_COMPLETE_SUCCESS. `machine_error` (the latched
+/// status code, e.g. 58 = mat not detected) goes in reportedBridgeError so
+/// the error carries the machine's code when there is one.
+fn respond_critical(stdout: &mut impl Write, machine_error: Option<i32>, h: Option<i64>) {
+    let mut pb = Vec::new();
+    put_status(&mut pb, RI_MACHINE_REPORTING_NON_SUCCESS); // 154
+    put_tag(&mut pb, F_BRIDGE_ERROR);
+    put_varint_i64(&mut pb, BRIDGE_ERROR_CRITICAL);
+    if let Some(e) = machine_error {
+        put_tag(&mut pb, F_REPORTED_BRIDGE_ERROR);
+        put_varint_i64(&mut pb, e as i64);
+    }
+    if let Some(h) = h {
+        put_handle(&mut pb, h);
+    }
+    send(stdout, &pb);
+}
+
+/// The latched machine error code from the current status reply, if any.
+fn latched_error_code(r: &mut driver::Runner) -> Option<i32> {
+    let reply = r.status(&mut |ev: events::Event| log_event(&ev))?;
+    if reply.len() < 9 || reply[8] == 0 {
+        None
+    } else {
+        Some(reply[8] as i32)
     }
 }
 
@@ -716,10 +752,12 @@ fn sim_fallback_cycle(
 /// Machine-driven interaction flow — the drop-in replacement for
 /// spawn_interaction_flow when real-machine mode is on. The app-side steps
 /// (133/134/135/136) are identical to the sim flow; the machine then provides
-/// the mat (110->111 via status) and GO (115->117 via the button latch)
-/// events, and the cut streams to the machine from the 703 job. When the
-/// machine is down or not ready, a cycle degrades to the validated sim
-/// behavior (sim_fallback_cycle).
+/// the mat (110->111 via status — only 68 11, a REGISTERED mat, counts) and GO
+/// (115->117 via the button latch) events, and the cut streams to the machine
+/// from the 703 job. When the machine is down or latched in an error, a cycle
+/// degrades to the validated sim behavior (sim_fallback_cycle); when the mat
+/// never registers or the machine drops the job, the failure is reported
+/// honestly (154 critical error + 113/112) instead of a false 727 success.
 #[allow(clippy::too_many_arguments)]
 fn spawn_machine_flow(
     out: Arc<Mutex<std::io::Stdout>>,
@@ -740,6 +778,10 @@ fn spawn_machine_flow(
         let push = |st: i32| {
             let mut o = out.lock().unwrap();
             respond_status_only(&mut *o, st, None, h);
+        };
+        let push_critical = |machine_error: Option<i32>| {
+            let mut o = out.lock().unwrap();
+            respond_critical(&mut *o, machine_error, h);
         };
         let mut runner: Option<driver::Runner> = None;
         // Cycles are user-driven, exactly like the sim flow.
@@ -818,7 +860,15 @@ fn spawn_machine_flow(
                         .map(|x| status_kind(&x))
                         .unwrap_or_else(|| "no-reply".to_string());
                     log(&format!("machine-flow: machine state {}", kind));
-                    kind == "ready" || kind == "drawing"
+                    // Any live mode-68 state lets the cycle proceed: the mat
+                    // step (110) waits for registration (68 11) and fails the
+                    // cycle honestly if it never arrives. Only a dead
+                    // transport, a latched error, or an unknown mode degrades
+                    // to the sim cycle.
+                    kind == "ready"
+                        || kind == "drawing"
+                        || kind == "mat-not-ready"
+                        || kind == "no-mat"
                 }
                 None => false,
             };
@@ -832,29 +882,48 @@ fn spawn_machine_flow(
             }
             let r = runner.as_mut().unwrap();
 
-            // --- mat load: the machine's status is the sensor ---
+            // --- mat load: the machine's status is the sensor. Only 68 11
+            // (mat REGISTERED) counts as ready: 68 01 means the mat is
+            // detected but not registered — LOAD NAKs until the user reseats
+            // the mat or presses the machine's LOAD button. ---
             push(RI_WAIT_ON_MAT_LOAD); // 110
             let mut mat_ready = false;
-            for _ in 0..90 {
+            let mut last_kind = String::from("no-reply");
+            for i in 0..120 {
                 if let Some(reply) = r.status(&mut |ev: events::Event| log_event(&ev)) {
                     let k = status_kind(&reply);
                     if k == "ready" {
                         mat_ready = true;
                         break;
                     }
-                    if k.starts_with("err") {
-                        // Latched error: the machine cannot detect a mat
-                        // until it clears. Degrade after 30s.
-                        sleep(1000);
-                        continue;
+                    if k != last_kind {
+                        log(&format!("machine-flow: mat step: {}", k));
+                        last_kind = k;
                     }
+                }
+                if i == 59 {
+                    log("machine-flow: still waiting for the mat to register (60s)");
                 }
                 sleep(1000);
             }
             if !mat_ready {
-                log("machine-flow: mat not detected — 719/timeout fallback");
-                wait_flag(&load_pressed, 45);
-                load_pressed.store(false, Ordering::SeqCst);
+                // The mat never registered: report the failure honestly
+                // (154 critical error, not a false 727), then return the
+                // interaction to idle. Physical action required: reseat the
+                // mat or press the machine's LOAD button, then Make It again.
+                log(&format!(
+                    "machine-flow: mat never registered (last state: {}) — reporting 154; reseat the mat or press the machine LOAD button",
+                    last_kind
+                ));
+                push_critical(latched_error_code(r));
+                sleep(2000);
+                push(RI_WAIT_ON_MAT_UNLOAD); // 113
+                sleep(3000);
+                push(RI_MAT_UNLOADED); // 112
+                log("machine-flow: mat failure reported; idle until next Make It");
+                arm.store(false, Ordering::SeqCst);
+                sleep(1000);
+                continue;
             }
             sleep(500);
             push(RI_MAT_LOADED); // 111
@@ -897,6 +966,7 @@ fn spawn_machine_flow(
             };
             push(RI_MATCUT_PROCESSING_PATH_DATA); // 704
             let mut streamed = false;
+            let mut failure: Option<String> = None;
             if let Some(j) = &job {
                 log(&format!(
                     "machine-flow: streaming {}-point job",
@@ -907,12 +977,36 @@ fn spawn_machine_flow(
                         streamed = true;
                         log("machine-flow: job streamed to the machine");
                     }
-                    Err(e) => log(&format!("machine-flow: job stream failed: {}", e)),
+                    Err(e) => {
+                        log(&format!("machine-flow: job stream failed: {}", e));
+                        failure = Some(e);
+                    }
                 }
             } else {
                 log("machine-flow: no job received — nothing to stream");
+                failure = Some("no job received".to_string());
             }
             push(RI_MATCUT_PROCESSING_PATH_DATA_COMPLETE); // 705
+
+            if let Some(msg) = failure {
+                // The machine dropped the job (or it never arrived): report
+                // the failure — 154 critical error instead of the false 727 —
+                // then return the interaction to idle via the unload steps.
+                let code = latched_error_code(r);
+                log(&format!(
+                    "machine-flow: cut failed ({:?}, latched err {:?}) — reporting 154",
+                    msg, code
+                ));
+                push_critical(code);
+                sleep(2000);
+                push(RI_WAIT_ON_MAT_UNLOAD); // 113
+                sleep(3000);
+                push(RI_MAT_UNLOADED); // 112
+                log("machine-flow: failed cut reported; idle until next Make It");
+                arm.store(false, Ordering::SeqCst);
+                sleep(1000);
+                continue;
+            }
 
             // --- progress while the machine draws ---
             if streamed {
@@ -934,7 +1028,7 @@ fn spawn_machine_flow(
                     let mut o = out.lock().unwrap();
                     send(&mut *o, &pb);
                     drop(o);
-                    if kind == "idle" && i > 2 {
+                    if (kind == "ready" || kind == "no-mat" || kind == "mat-not-ready") && i > 2 {
                         log("machine-flow: machine back to idle");
                         break;
                     }
